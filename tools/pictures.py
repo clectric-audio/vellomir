@@ -403,6 +403,7 @@ def main():
     for name, data in made.items():
         (IMG / name).write_bytes(data.result())
         print(f"docs/img/{name}  {len(data.result())} B")
+    (IMG / "screen.png").write_bytes(Path(pngs[0]).read_bytes())    # the screenshot that app/fm1.toml names
     return check()
 
 

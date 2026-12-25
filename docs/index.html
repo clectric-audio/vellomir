@@ -31,7 +31,7 @@ body {
 }
 a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--face) }
 a:hover { color: #FFF }
-:focus-visible { outline: 3px solid var(--lit); outline-offset: 5px }
+:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px }
 
 .wordmark { grid-area: 1 / 2; justify-self: end; width: clamp(10rem, 20vw, 17rem); max-width: 100%; height: auto; display: block }
 
@@ -65,13 +65,14 @@ h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.3; font-weight: 500; 
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
 .download {
-  --c: 14px; position: relative; z-index: 0; display: block; padding: .8em 2em; margin-bottom: 1rem; text-align: center;
+  --c: 14px; position: relative; z-index: 0; display: block; padding: .8em 0; margin-bottom: 1rem; text-align: center;
   text-decoration: none; font-size: 1.25rem; font-weight: 650; color: #000; background: var(--lit);
 }
 .download::before, .download::after { content: ""; position: absolute; z-index: -1; inset: 0 }
 .download::before { background: var(--shade); clip-path: polygon(100% var(--c), 100% 100%, 0 100%, 0 calc(100% - var(--c)), 50% 50%) }
 .download::after { --c: 11.7px; inset: 4px; background: var(--face) }
 .download:hover { color: #000 }
+.download:focus-visible { clip-path: none }     /* it would cut the ring off */
 .download:hover::after { background: #FF9159 }
 
 .get p, footer { font-size: .9375rem; color: #DFA184 }
@@ -86,17 +87,17 @@ body:has(dialog[open]) > :not(dialog) { filter: blur(1.5rem); opacity: .5 }
 dialog[open], dialog[open]::backdrop { animation: show .6s }
 @keyframes show { from { opacity: 0 } }
 dialog div { padding: var(--edge) }
-dialog h2 { font-size: 1.5rem; line-height: 1.3; font-weight: 500; color: var(--face); outline: 0 }
+dialog h2 { font-size: 1.5rem; line-height: 1.3; font-weight: 500; color: var(--face); outline: 0 !important }
 dialog p { margin-top: .75em; text-wrap: pretty }
 dialog h2 ~ h2, dialog form { margin-top: 2rem }
 
-@media (max-width: 52rem) {
+@media (max-width: 52rem) and (orientation: portrait), (max-width: 38rem) {
   body { display: block }
   .wordmark { margin-left: auto; width: 11rem }
   .fm1 { width: calc(100% + 2 * var(--edge)); margin: 1rem calc(-1 * var(--edge)) }
   .get { max-width: none; margin-top: 2rem }
 }
-@media (forced-colors: active) { .key, .download { border: 1px solid } }
+@media (forced-colors: active) { .key, .download { border: 1px solid; clip-path: none } .play[aria-pressed=true] { forced-color-adjust: none } }
 @media (prefers-reduced-motion: reduce) { .play, dialog[open], dialog[open]::backdrop { animation: none } .fm1 video, body > :not(dialog) { transition: none } }
 </style>
 
@@ -114,7 +115,7 @@ dialog h2 ~ h2, dialog form { margin-top: 2rem }
 
 <section class="get" aria-label="Get it">
   <a class="download" href="https://github.com/clectric-audio/vellomir/releases/latest/download/vellomir.rfm1">Download</a>
-  <p>For now it runs in RemoteFM1, the FM-1 in your browser, and not on the FM-1 itself. Open <a href="https://remotefm1.com">remotefm1.com</a> and drop the file on the page.</p>
+  <p>For now it runs in RemoteFM1, the FM-1 in your browser, and not on the FM-1 itself. Drop the file on <a href="https://remotefm1.com">remotefm1.com</a>, or open it there.</p>
 </section>
 
 <footer>
@@ -139,8 +140,9 @@ dialog h2 ~ h2, dialog form { margin-top: 2rem }
 // sound, and when the music has ended the screen goes on in silence
 const film = document.querySelector('video'), play = document.querySelector('.play');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-const sounds = () => !film.muted && !film.paused && !film.ended;
+const sounds = () => !film.muted && !film.paused && !film.ended && !film.error;
 function run(sound) {
+  if (film.error) film.load();
   film.muted = !sound;
   film.play().catch(() => {});
 }
@@ -149,7 +151,7 @@ play.onclick = document.querySelector('.fm1').onclick = () => {
 };
 film.onplaying = () => film.classList.add('on');
 film.onended = () => calm || run(false);
-for (const e of ['playing', 'pause', 'ended', 'volumechange']) film.addEventListener(e, () => play.setAttribute('aria-pressed', sounds()));
+for (const e of ['playing', 'pause', 'ended', 'error', 'volumechange']) film.addEventListener(e, () => play.setAttribute('aria-pressed', sounds()));
 if (!calm) run(false);
 
 const credits = document.querySelector('dialog');
