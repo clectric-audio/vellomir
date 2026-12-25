@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MPL-2.0
+# vellomir's words for a screen reader (fm1-reader): the text the app says <TAB> how to say it. None of it is on the
+# FM-1's screen. The address is where a site would publish them; there is no site yet.
+# url: https://clectric-audio.github.io/vellomir/words/
+VELLOMIR	vellomir
+K1 OCTAVE	knob 1, octave
+K2 WAVE	knob 2, wave
