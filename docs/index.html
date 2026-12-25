@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0
+     Copyright (C) 2026 clectric.audio
+     vellomir's site, https://vellomir.clectric.audio: GitHub Pages, from this folder. tools/site.py makes what is in site/ -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vellomir: slow music for the FM-1</title>
+<meta name="description" content="A firmware for the M-VAVE FM-1 that makes slow, dark music by itself. Press PLAY, then leave it alone.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://vellomir.clectric.audio/">
+<link rel="icon" href="site/icon.png" type="image/png" sizes="96x96">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="img/card.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="vellomir">
+<meta property="og:description" content="Slow music for the FM-1. Press PLAY, then leave it alone.">
+<meta property="og:url" content="https://vellomir.clectric.audio/">
+<meta property="og:image" content="https://vellomir.clectric.audio/site/share.jpg">
+<meta property="og:image:alt" content="vellomir, and an orange FM-1">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* the logo's colours (tools/logo.py): one orange, lit, plain and in shade, on black */
+:root { --lit: #FFC9A6; --face: #EC7840; --shade: #8E3D1B; --edge: clamp(1.25rem, 4vw, 3.5rem) }
+* { box-sizing: border-box; margin: 0 }
+body {
+  min-height: 100vh; min-height: 100svh; display: grid; grid-template: auto 1fr auto / 1fr auto; column-gap: 3rem;
+  padding: var(--edge); background: #000; color: var(--lit);
+  font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--face) }
+a:hover { color: #FFF }
+:focus-visible { outline: 3px solid var(--lit); outline-offset: 5px }
+
+.wordmark { grid-area: 1 / 2; justify-self: end; width: clamp(10rem, 20vw, 17rem); max-width: 100%; height: auto; display: block }
+
+/* the FM-1: as large as it can be with everything else in the window, but never tiny */
+.fm1 {
+  grid-area: 2 / 1 / 3 / 3; place-self: center; position: relative; cursor: pointer;
+  width: min(100%, 60rem); width: min(100%, 68rem, max(20rem, (100svh - 25rem) * 1.595)); aspect-ratio: 2000 / 1254;
+}
+.fm1 img, .fm1 video { position: absolute; display: block }
+.fm1 img { inset: 0; width: 100%; height: 100% }
+.fm1 video { left: 30.877%; top: 17.063%; width: 15.789%; aspect-ratio: 1; opacity: 0; transition: opacity 1.5s }
+.fm1 video.on { opacity: 1 }
+
+.say { grid-area: 3 / 1; align-self: end }
+.say p { max-width: 33rem; text-wrap: pretty }
+h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; margin-bottom: .5em }
+.get { grid-area: 3 / 2; align-self: end; max-width: 21rem }
+
+/* PLAY, like the FM-1's: lit while it sounds */
+.play {
+  font: inherit; font-size: .62em; font-weight: 700; letter-spacing: .08em; vertical-align: .12em; padding: .5em .8em; margin: 0 .1em;
+  border: 0; border-radius: .5em; cursor: pointer; color: #FFF0E2; background: linear-gradient(#9A6153, #884E42);
+  box-shadow: inset 0 1px #C08573, 0 3px 0 #4A241B; animation: ask 4s ease-in-out infinite;
+}
+.play:active { transform: translateY(2px); box-shadow: inset 0 1px #C08573, 0 1px 0 #4A241B }
+.play[aria-pressed=true] { animation: none; background: var(--face); color: #000; text-shadow: none }
+@keyframes ask { 50% { text-shadow: 0 0 .5em #FF8A4A, 0 0 .2em #FF8A4A } }
+
+/* the button is cut and lit like the logo's case: its face, on facets that are lit from the upper left */
+.download, .download::after {
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+.download {
+  --c: 14px; position: relative; z-index: 0; display: block; padding: .8em 2em; margin-bottom: 1rem; text-align: center;
+  text-decoration: none; font-size: 1.25rem; font-weight: 650; color: #000; background: var(--lit);
+}
+.download::before, .download::after { content: ""; position: absolute; z-index: -1; inset: 0 }
+.download::before { background: var(--shade); clip-path: polygon(100% var(--c), 100% 100%, 0 100%, 0 calc(100% - var(--c)), 50% 50%) }
+.download::after { --c: 11.7px; inset: 4px; background: var(--face) }
+.download:hover { color: #000 }
+.download:hover::after { background: #FF9159 }
+.small { font-size: .9375rem; color: #DFA184 }
+.small + .small { margin-top: .75rem }
+
+@media (max-width: 52rem) {
+  body { display: block }
+  .wordmark { margin-left: auto; width: 11rem }
+  .fm1 { width: calc(100% + 2 * var(--edge)); margin: 1rem calc(-1 * var(--edge)) }
+  .get { max-width: none; margin-top: 2rem }
+}
+@media (prefers-reduced-motion: reduce) { .play { animation: none } .fm1 video { transition: none } }
+</style>
+
+<img class="wordmark" src="img/vellomir.svg" width="1110" height="420" alt="vellomir, by clectric.audio">
+
+<div class="fm1">
+  <img src="site/fm1.webp" width="2000" height="1254" alt="An orange M-VAVE FM-1. On its screen, a planet with rings on black.">
+  <video src="site/fm1.mp4" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+</div>
+
+<main class="say">
+  <h1>Press <button class="play" type="button" aria-pressed="false">PLAY</button>, then leave it alone.</h1>
+  <p>A firmware for the M-VAVE FM-1 that makes slow, dark music by itself. Every knob answers at once. Let go, and it melts into the room.</p>
+</main>
+
+<section class="get" aria-label="Get it">
+  <a class="download" href="https://github.com/clectric-audio/vellomir/releases/latest/download/vellomir.rfm1">Download</a>
+  <p class="small">For now it runs in RemoteFM1, the FM-1 in your browser, and not on the FM-1 itself. Open <a href="https://remotefm1.com">remotefm1.com</a> and drop the file on the page.</p>
+  <p class="small"><a href="https://github.com/clectric-audio/vellomir">Free and open source</a>, by clectric.audio</p>
+</section>
+
+<script>
+// the screen moves by itself, silently, unless the visitor asked for less motion or less data; PLAY starts it over, with
+// sound, and when the music has ended the screen goes on in silence
+const film = document.querySelector('video'), play = document.querySelector('.play');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+const sounds = () => !film.muted && !film.paused && !film.ended;
+function run(sound) {
+  film.muted = !sound;
+  film.play().catch(() => {});
+}
+play.onclick = document.querySelector('.fm1').onclick = () => {
+  if (!sounds()) { film.currentTime = 0; run(true) } else if (calm) film.pause(); else run(false);
+};
+film.onplaying = () => film.classList.add('on');
+film.onended = () => calm || run(false);
+for (const e of ['playing', 'pause', 'ended', 'volumechange']) film.addEventListener(e, () => play.setAttribute('aria-pressed', sounds()));
+if (!calm) run(false);
+</script>
