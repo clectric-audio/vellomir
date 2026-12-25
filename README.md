@@ -40,4 +40,5 @@ This needs a C compiler and Python 3.11 or later with Pillow. The emulator also 
 | `app/words.tsv` | How a screen reader says what the app tells it (over USB, not on the screen) |
 | `app/tests/`, `tests/run_tests.sh` | The tests |
 | `firmware.json` | A description of the firmware, written by every build |
+| `RemoteFM1Metadata.json`, `docs/REMOTEFM1.md` | The card for RemoteFM1's directory, and the plan for supporting it |
 | `fm1-base/` | The platform, the simulator, the emulator and the build tools |
