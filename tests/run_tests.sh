@@ -32,6 +32,7 @@ run licences licences
 run made-files "$PY" tools/settings_doc.py --check
 run logo "$PY" tools/logo.py --check
 run pictures "$PY" tools/pictures.py --check
+run site "$PY" tools/site.py --check
 run host-build "$PY" $BASE/tools/build.py app --host
 cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
 # (each writes to a folder of its own, so they run side by side)
