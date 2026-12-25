@@ -20,7 +20,7 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 SITE, IMG = DOCS / "site", DOCS / "img"
 CROP = (60, 85, 2340, 1515)                     # of docs/img/fm1.png: index.html puts the film where the screen is in this
 WIDE = 2000                                     # the picture's width
-FPS, SECONDS, STOP = 20, 72, 64                 # the film: PLAY is pressed at its start and at STOP, and it goes out softly
+FPS, SECONDS, STOP = 20, 104, 95               # the film: PLAY is pressed at its start and at STOP, and it goes out softly
 
 
 def film(host, out):

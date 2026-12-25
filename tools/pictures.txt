@@ -2,9 +2,7 @@
 # Copyright (C) 2026 clectric.audio
 # Takes the screens that tools/pictures.py needs, in the host simulator: vellomir_host tools/pictures.txt OUT_DIR
 wait 4000
-# environment 1 as the lights of the drawn FM-1 say: VOICE and AIR off, playing, four keys held
-tap EDIT
-tap GLO
+# environment 1 as it comes and as the lights of the drawn FM-1 say: every layer on, playing, four keys held
 tap PLAY
 wait 60000
 key 2 down 70
