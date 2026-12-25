@@ -2,7 +2,10 @@
 # is kept over a restart, and what a screen reader is told. Settings by their numbers, from 1 (app/settings.h):
 #   1 PLACE 2 TEMPO 3 DRIFT 4 NOTES 5 TONE 6 SPACE 7 WEAR 8 ROOT, 9..14 the layers, 15..20 their levels, 21 SWING,
 #   22 KEYS LEVEL 23 OCTAVE 24 PULSE 25 KEEP 26 SNAP 27 MIDI NOTES 28 MIDI CLOCK 29 BLUETOOTH
+# (a MIDI clock runs already: its first one is there before the first block of sound)
+midi F8 00 00
 wait 3500
+expect tempo10 640
 # as it comes: environment 1, stopped, nothing to save
 expect set.1 0
 expect set.2 64
@@ -24,7 +27,7 @@ turn K3 1
 turn K4 1
 wait 50
 expect set.4 38
-expect set.5 42
+expect set.5 52
 expect set.6 62
 expect set.7 37
 spin K2 40
@@ -115,7 +118,7 @@ tap HOME
 wait 50
 expect set.2 64
 expect set.3 40
-expect set.5 40
+expect set.5 50
 expect set.20 70
 expect away 0
 # SAVE: this is its home now; HOME comes back here, held a second and a half to how it came
@@ -176,7 +179,7 @@ wait 60000
 expect set.2 69
 expect set.3 40
 expect set.4 40
-expect set.5 40
+expect set.5 50
 expect set.6 60
 expect set.7 35
 expect near100 0
@@ -185,11 +188,11 @@ wait 100
 expect playing 0
 # controllers, on any channel: 0..127 over the setting's range; a program is an environment
 midi B0 15 7F
-midi B5 11 40
+midi B5 11 60
 midi B0 67 00
 wait 50
 expect set.2 100
-expect set.5 50
+expect set.5 76
 expect set.10 0
 midi C0 01 00
 wait 50
@@ -203,6 +206,21 @@ wait 400
 expect playing 1
 midi FC 00 00
 wait 50
+expect playing 0
+# MIDI CLOCK on: its own clock goes out, and it follows no other (a computer may send back what it gets)
+midi B0 1A 7F
+wait 50
+midi FA 00 00
+wait 400
+expect playing 0
+tap PLAY
+wait 200
+midi FC 00 00
+wait 100
+expect playing 1
+tap PLAY
+midi B0 1A 00
+wait 100
 expect playing 0
 # a key and its pressure go out on channel 1; the notes are the ones that fit
 out
@@ -276,3 +294,397 @@ wait 100
 expect ble_dev 0
 expect set.25 0
 unsaid LOST
+# What can go wrong. From here on: environment 1 as it came, and saved so
+turn PRESET -1
+press HOME
+wait 1700
+release HOME
+wait 50
+tap SAVE
+wait 50
+expect set.1 0
+expect set.2 64
+expect away 0
+# HOME held with a key or KNOB1, however long it takes to find them: the environment stays as it is
+turn SELECT 3
+press HOME
+wait 2000
+tapkey 9 100
+wait 2000
+release HOME
+wait 50
+expect set.8 2
+expect set.2 67
+press HOME
+wait 2000
+turn K1 1
+release HOME
+wait 50
+expect set.22 74
+expect set.2 67
+# its time is its own, whatever other button is pressed meanwhile: as it came, not as it was saved
+turn SELECT 5
+tap SAVE
+press HOME
+wait 1000
+tap OCT+
+wait 600
+release HOME
+tap OCT-
+wait 50
+expect set.2 64
+tap SAVE
+# HOME down in one environment and let go in another: that one is not thrown home
+turn PRESET 1
+turn SELECT 2
+turn PRESET -1
+press HOME
+wait 50
+turn PRESET 1
+release HOME
+wait 50
+expect set.2 77
+turn PRESET -1
+press HOME
+wait 50
+midi C0 01 00
+wait 20
+release HOME
+wait 50
+expect set.1 1
+expect set.2 77
+turn PRESET -1
+# two layers held: KNOB1 is the level of the first, and letting go of them does nothing more
+press FX
+press SEL
+turn K1 2
+release SEL
+release FX
+wait 50
+expect set.15 74
+expect set.9 1
+expect set.10 1
+# HOME among them: the level of the keys
+press FX
+press HOME
+turn K1 -2
+release FX
+release HOME
+wait 50
+expect set.22 70
+expect set.15 74
+expect set.9 1
+expect away 1
+# a knob or a key in the last moment before the button is let go is still that button's (0 ms between them)
+press FX
+turn K1 -1 0
+release FX
+wait 50
+expect set.15 72
+expect set.9 1
+expect set.4 40
+tap HOME
+wait 50
+expect away 0
+# a faster turn goes further: five detents slowly, the same quickly
+turn K2 5
+expect set.5 60
+turn K2 5 5
+expect set.5 >75
+tap HOME
+wait 50
+# HOME at home: nothing to save
+wait 31000
+expect unsaved 0
+tap HOME
+wait 50
+expect unsaved 0
+# two keys that SNAP gives the same note: it sounds until both are let go, whichever is first
+expect held 0
+key 0 down 100 90
+wait 200
+key 1 down 100 0
+wait 100
+out
+key 1 up
+wait 100
+expect held 1
+expect_no_out USB 80 35 40
+key 0 up
+wait 100
+expect held 0
+expect_out USB 80 35 40
+key 0 down 100 90
+wait 200
+key 1 down 100 0
+wait 100
+key 0 up
+wait 100
+expect held 1
+expect press.53 0
+key 1 up
+wait 100
+expect held 0
+# PULSE: a key let go between two repeats leaves no pressure behind for the next one
+tap ARP
+key 9 down 100 100
+wait 400
+key 9 up
+wait 500
+expect press.62 0
+key 9 down 100 100
+wait 415
+key 9 up
+wait 500
+expect press.62 0
+key 9 down 100 100
+wait 430
+key 9 up
+wait 500
+expect press.62 0
+key 9 down 100 100
+wait 445
+key 9 up
+wait 500
+expect press.62 0
+tap ARP
+# a computer that sends back what it gets: the key's note is not struck twice, nor cut short
+out
+key 9 down 100 0
+wait 10
+midi 90 3E 64
+wait 50
+expect_no_out USB 80 3E 40
+midi 80 3E 40
+wait 50
+expect held 1
+key 9 up
+wait 50
+expect held 0
+expect_out USB 80 3E 40
+# nor does the pressure it sends back late stay for the next time; one of a note held from MIDI counts
+midi A0 3E 50
+wait 50
+expect press.62 0
+midi 90 3C 64
+midi A0 3C 50
+wait 50
+expect press.60 80
+midi 80 3C 40
+wait 50
+# the same note held here and there: it ends with the last of them, and the key's pressure with the key
+midi 90 3E 64
+wait 50
+key 9 down 100 100
+wait 500
+expect press.62 >90
+key 9 up
+wait 50
+expect held 1
+expect press.62 0
+midi 80 3E 40
+wait 50
+expect held 0
+# the pedal, and what else ends notes: all controllers reset, another mode
+midi B0 40 7F
+midi 90 3C 64
+midi 80 3C 40
+wait 50
+expect held 1
+midi B0 79 00
+wait 50
+expect held 0
+midi 90 3C 64
+midi 80 3C 40
+wait 50
+expect held 0
+midi 90 3C 64
+midi B0 7C 00
+wait 50
+expect held 0
+# a note held on a channel that is not listened to any more
+midi B0 19 00
+wait 50
+midi 91 3C 64
+wait 50
+expect held 1
+midi B0 19 7F
+wait 50
+expect held 0
+# a note whose end never comes (a cable pulled): HOME
+midi 90 3C 64
+wait 50
+expect held 1
+tap HOME
+wait 50
+expect held 0
+# a controller that sends the value it has already: there is nothing to save
+wait 31000
+expect unsaved 0
+midi B0 14 00
+midi B0 17 17
+midi C0 00 00
+wait 50
+expect set.1 0
+expect set.8 2
+expect unsaved 0
+# PLAY's red light stays dark
+tap FX
+tap FX
+expect play_red 0
+press PLAY
+wait 30
+expect play_red 0
+release PLAY
+wait 300
+expect play_red 0
+tap PLAY
+wait 300
+expect playing 0
+# what comes round for good (KEEP) is there after a restart
+tap REC
+tap PLAY
+wait 31000
+expect unsaved 0
+key 9 down
+wait 500
+key 9 up
+wait 50
+expect unsaved 1
+wait 31000
+expect unsaved 0
+reboot
+wait 3500
+expect playing 0
+expect set.25 1
+expect kept 1
+# and what was played over MIDI too
+tap PLAY
+wait 31000
+expect unsaved 0
+midi 90 41 64
+wait 300
+midi 80 41 40
+wait 31000
+expect unsaved 0
+reboot
+wait 3500
+expect kept 2
+tap REC
+# somebody who never stops playing: what they set is kept all the same, after two minutes
+turn SELECT 1
+wait 19000
+tapkey 9
+wait 19000
+tapkey 9
+wait 19000
+tapkey 9
+wait 19000
+tapkey 9
+wait 19000
+tapkey 9
+wait 19000
+tapkey 9
+wait 15000
+expect unsaved 0
+# SAVE that cannot be written: its light stays on, and home is where it was
+turn SELECT 2
+flash_fail 1
+tap SAVE
+wait 50
+expect away 1
+flash_fail 0
+tap HOME
+wait 50
+expect set.2 64
+expect away 0
+# a button that is down already at switch-on is not a press; the first readings of MASTER are not a turn
+press PLAY
+wait 50
+expect playing 1
+reboot
+master 2303
+master 2527
+wait 1000
+expect playing 0
+expect near100 0
+release PLAY
+wait 50
+expect playing 0
+master 3500
+expect near100 100
+# HOME and REC together, REC first: look for devices. Left alone it ends by itself, and ALGORITHM is DRIFT again
+turn SELECT 5
+press REC
+wait 20
+press HOME
+wait 50
+release REC
+release HOME
+wait 50
+expect looking 1
+expect set.25 0
+expect set.2 70
+turn ALGO 1
+expect set.3 40
+wait 20000
+turn ALGO 1
+wait 20000
+expect looking 1
+wait 11000
+expect looking 0
+turn ALGO 1
+expect set.3 42
+# and Bluetooth switched off ends it
+press HOME
+tap REC
+release HOME
+expect looking 1
+press REC
+wait 1700
+release REC
+expect looking 0
+expect ble 0
+turn ALGO 1
+expect set.3 44
+# a control at the end of its range says so, as anywhere else
+listen
+wait 100
+turn SELECT 37
+said TEMPO 100
+turn SELECT 1
+said TEMPO 100
+tap OCT+
+tap OCT+
+said OCTAVE 2
+tap OCT+
+said OCTAVE 2
+# but not what a controller sends again and again
+midi B0 15 7F
+wait 50
+expect set.2 100
+said_none
+# a computer begins an update: the music stops, and what is not saved yet is saved before the FM-1 starts anew
+tap HOME
+turn SELECT 3
+tap PLAY
+wait 5000
+expect unsaved 1
+expect update 1
+wait 20
+expect update 0
+expect playing 0
+expect unsaved 0
+reboot
+wait 3500
+expect set.2 67
+# the music stopped, and the FM-1 switched off right after: what was set is kept
+turn SELECT 3
+tap PLAY
+wait 1000
+tap PLAY
+wait 50
+expect unsaved 0
+reboot
+wait 3500
+expect set.2 70

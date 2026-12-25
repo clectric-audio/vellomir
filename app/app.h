@@ -15,6 +15,9 @@
 #define FM1B_ERASE_SLICED 1              /* SAVE while it plays: the flash is erased in slices, the sound goes on */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 #define APP_BTDEV                        /* Bluetooth MIDI devices (lib/btdev.h) */
+/* the buttons' names for a host that asks for no live ones (RemoteFM1 on iOS, the plugin); app.c has those */
+#define APP_BUTTON_NAMES {"BEAT", "BASS", "PAD", "LOOPS", "VOICE", "AIR", "HOME", "SAVE", "PULSE", "NEW", "PLAY", \
+                          "KEEP", "OCT-", "OCT+"}
 #define APP_BLE_AT_BOOT (!vellomir_ble_off())   /* Bluetooth at power-on: as the player left it (REC held) */
 int vellomir_ble_off(void);
 
@@ -41,6 +44,8 @@ int32_t app_param_set(uint32_t i, int32_t v);
 void app_init(void);                     /* boot: the engine, then the saved settings (or defaults) */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* audio interrupt: n stereo frames, 24-bit */
 void app_panic(void);                    /* silence now (before an update rewrites the flash) */
+#define APP_UPDATE_BEGIN                 /* and before that: */
+int app_update_begin(void);              /* the music stopped, what is set saved: 1 while it needs more time */
 void app_ui_init(void);                  /* the screen, after the splash */
 void app_splash(void);                   /* the splash */
 void app_frame(void);                    /* the UI: input and a redraw, about 60 times a second */
@@ -50,3 +55,5 @@ void app_say(const char *a, const char *b);   /* a short message to a screen rea
 /* the host simulator's checks (host/plat_host.c "expect"): app.c app_expect lists them */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
+#define APP_HOST_REBOOT
+void app_host_reboot(void);              /* its "reboot": the RAM forgotten, as an FM-1's */

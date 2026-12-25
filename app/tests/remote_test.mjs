@@ -2,9 +2,10 @@
 // Copyright (C) 2026 clectric.audio
 // The host's side after fm1-base's tests/rfm1_test.mjs, Copyright (C) 2026 Charles Vestal
 // vellomir as an .rfm1, driven as RemoteFM1 drives it: notes in and out, clock and transport in, the panel's names, what
-// is left there again in a second instance, and one hue on the screen.
+// is left there again in a second instance, and one hue on the screen. And its card for RemoteFM1's directory, and a
+// screen reader's words for the site.
 //   node app/tests/remote_test.mjs FILE.rfm1
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const mod = new WebAssembly.Module(readFileSync(process.argv[2]));
 let fails = 0;
@@ -68,7 +69,8 @@ function start(image) {
     const lcd = () => new Uint16Array(mem.buffer, panel + L(11), 240 * 240);
     const text = (p) => { let t = ""; for (; p && u8()[p]; p++) t += String.fromCharCode(u8()[p]); return t; };
     const names = (from, to) => Array.from({ length: to - from }, (_, i) => text(x.rfm1_label(from + i)));
-    return { x, run, midi, press, hold, key, flash, lcd, outs, names };
+    const fixed = Array.from({ length: 14 }, (_, i) => text(dv().getUint32(x.rfm1_get(6) + L(27) + 4 * i, true)));
+    return { x, run, midi, press, hold, key, flash, lcd, outs, names, fixed };
 }
 
 const a = start();
@@ -81,12 +83,15 @@ ok(loud > 300 && loud > 4 * quiet, `a note in sounds, with nothing playing (peak
 const note = a.key(9);
 ok(note === 62, `a key's note goes out (${note})`);
 
-// (RemoteFM1Metadata.json has the same names, for the hosts that don't ask the app)
-const meta = JSON.parse(readFileSync(new URL("../../RemoteFM1Metadata.json", import.meta.url), "utf8")).labels;
-const fixed = [..."SELECT ALGO PRESETS K1 K2 K3 K4 MASTER".split(" ").map((k) => meta.knobs[k]),
-    ..."FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+".split(" ").map((k) => meta.buttons[k])].join(" ");
+// (RemoteFM1Metadata.json has the same names: RemoteFM1 uses those in a file that it builds itself)
+const file = (name) => readFileSync(new URL(`../../${name}`, import.meta.url));
+const { card, labels } = JSON.parse(file("RemoteFM1Metadata.json"));
+const names = [..."SELECT ALGO PRESETS K1 K2 K3 K4 MASTER".split(" ").map((k) => labels.knobs[k]),
+    ..."FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+".split(" ").map((k) => labels.buttons[k])];
+const fixed = names.join(" ");
 const panel = a.names(0, 22).join(" ");
 ok(a.x.rfm1_labels_epoch() === 1 && panel === fixed, `the panel's names (${panel})`);
+ok(a.fixed.join(" ") === names.slice(8).join(" "), "the buttons' names for a host that asks for no live ones");
 ok(a.names(0, 49).every((t) => t.length <= 10), "ten characters at most");
 a.hold(FX);
 ok(a.x.rfm1_labels_epoch() !== 1 && a.names(3, 4)[0] === "LEVEL", "a layer held: the first knob is its level");
@@ -144,5 +149,20 @@ const rest = c.run(1000);
 c.press(PLAY);
 const music = c.run(4000);
 ok(music > 300 && music > 4 * rest, `PLAY: music (peak ${music}, ${rest} before)`);
+
+// the card: RemoteFM1's directory leaves out whatever is not as it wants it, and says so only in a list of its own
+const picture = file(card.image), wide = picture.readUInt32BE(16), high = picture.readUInt32BE(20);
+ok(/^.{1,40}$/.test(card.tag) && /^.{1,600}$/.test(card.what),
+    `the card's words: ${card.tag.length} and ${card.what.length} letters (40 and 600 at most)`);
+ok("Synth Groovebox Chords Drums Other".split(" ").includes(card.category), `its category (${card.category})`);
+ok(card.port.length <= 31 && file("app/fm1.toml").includes(`usb_product = "${card.port}"`), `its port (${card.port})`);
+ok(picture.toString("latin1", 1, 4) === "PNG" && wide === high && wide >= 512 && picture.length <= 1 << 20,
+    `its picture (${wide} x ${high}, ${picture.length} B)`);
+ok(names.every((t) => /^[ -~]{0,5}$/.test(t)), "the panel's names draw best: five letters at most");
+
+// the address of a screen reader's words is in the file for good: the site has to have them (docs/words, app/words.tsv)
+const words = /https:\/\/[\w./-]+\/(words\/\w+\.json)/.exec(readFileSync(process.argv[2], "latin1"));
+ok(words && words[0] === card.site + words[1] && existsSync(new URL(`../../docs/${words[1]}`, import.meta.url)),
+    `the site has its words (${words?.[0]}, docs/${words?.[1]})`);
 console.log(fails ? `${fails} FAILED` : "all ok");
 process.exit(fails ? 1 : 0);
