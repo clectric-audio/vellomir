@@ -120,7 +120,7 @@ static struct {
     uint32_t t_near;                     /* when the player last did something */
     uint32_t volume;                     /* MASTER as last seen */
     uint32_t loops[LOOPS_MAX], kept;     /* their hits as last seen, for the keys' lights */
-    uint32_t t_glim[NKEYS];              /* a key glimmers until then */
+    uint32_t t_glim[NKEYS];              /* when a key began to glimmer, 0 while it doesn't */
 } ui;
 
 static void text_cat(char *d, const char *s)
@@ -429,7 +429,7 @@ static void glimmer(int32_t note)
         k += 12;
     while (k >= NKEYS)
         k -= 12;
-    ui.t_glim[k] = plat_ms() + GLIMMER_MS;
+    ui.t_glim[k] = plat_ms() | 1u;
 }
 static void lights(void)
 {
@@ -444,7 +444,9 @@ static void lights(void)
         uint32_t pc = (5u + k) % 12u;
         fit |= (mus_view.field >> pc & 1u) << k;
         home_key |= (uint32_t)(pc == mus_view.root) << k;
-        glim |= (uint32_t)((int32_t)(ui.t_glim[k] - ms) > 0) << k;
+        if (ui.t_glim[k] && ms + 1u - ui.t_glim[k] > GLIMMER_MS)
+            ui.t_glim[k] = 0;
+        glim |= (uint32_t)(ui.t_glim[k] != 0) << k;
         held |= (uint32_t)(ui.note[k] != 0) << k;
     }
     for (k = 0; k < LOOPS_MAX; k++)
