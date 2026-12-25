@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 clectric.audio
 // The host's side after fm1-base's tests/rfm1_test.mjs, Copyright (C) 2026 Charles Vestal
-// vellomir as an .rfm1, driven as RemoteFM1 drives it: a note in sounds, a key's note goes out, clock and transport
-// come in and do no harm, a saved setting is there again in a second instance, and the screen is the one shape.
+// vellomir as an .rfm1, driven as RemoteFM1 drives it: notes in and out, clock and transport in, the panel's names, what
+// is left there again in a second instance, and one hue on the screen.
 //   node app/tests/remote_test.mjs FILE.rfm1
 import { readFileSync } from "node:fs";
 
 const mod = new WebAssembly.Module(readFileSync(process.argv[2]));
 let fails = 0;
 const ok = (c, what) => { console.log(`  ${c ? "ok  " : "FAIL"} ${what}`); if (!c) fails++; };
-const OCT_UP = 13, SAVE = 7;                            // plat.h's order of the buttons
+const FX = 0, HOME = 6, PLAY = 10, OCT_UP = 13;          // plat.h's order of the buttons
 
 function start(image) {
     let mem, now = 0, due = 0;
@@ -52,12 +52,8 @@ function start(image) {
     };
     const outs = () => { const r = []; while (x.rfm1_midi_out_take(out)) r.push(dv().getUint32(out, true)); return r; };
     const midi = (st, a = 0, b = 0) => x.rfm1_midi_in(((st >= 0xF8 ? 0xF : st >> 4) | st << 8 | a << 16 | b << 24) >>> 0);
-    const press = (b) => {
-        dv().setUint32(panel + L(2), 1 << u8()[panel + L(13) + b], true);
-        run(60);
-        dv().setUint32(panel + L(2), 0, true);
-        run(60);
-    };
+    const hold = (b) => { dv().setUint32(panel + L(2), b < 0 ? 0 : 1 << u8()[panel + L(13) + b], true); run(60); };
+    const press = (b) => { hold(b); hold(-1); };
     const key = (k) => {                                // -> the note it sends
         outs();
         u8()[panel + L(7) + k] = 100;
@@ -70,43 +66,80 @@ function start(image) {
     };
     const flash = () => { x.rfm1_flash_sync(); return u8().slice(x.rfm1_flash(), x.rfm1_flash() + 0x100000); };
     const lcd = () => new Uint16Array(mem.buffer, panel + L(11), 240 * 240);
-    return { x, run, midi, press, key, flash, lcd };
-}
-
-function shape(lcd) {                                   // the lit pixels as one disc -> its middle, or null
-    let x0 = 240, x1 = -1, y0 = 240, y1 = -1, n = 0;
-    lcd.forEach((v, i) => {
-        if (!v) return;
-        const x = i % 240, y = i / 240 | 0;
-        n++;
-        x0 = Math.min(x0, x), x1 = Math.max(x1, x), y0 = Math.min(y0, y), y1 = Math.max(y1, y);
-    });
-    const w = x1 - x0 + 1, h = y1 - y0 + 1;
-    return Math.abs(w - 60) <= 3 && Math.abs(h - 60) <= 3 && Math.abs(n - Math.PI * 900) < 150 ? [(x0 + x1) / 2, (y0 + y1) / 2] : null;
+    const text = (p) => { let t = ""; for (; p && u8()[p]; p++) t += String.fromCharCode(u8()[p]); return t; };
+    const names = (from, to) => Array.from({ length: to - from }, (_, i) => text(x.rfm1_label(from + i)));
+    return { x, run, midi, press, hold, key, flash, lcd, outs, names };
 }
 
 const a = start();
+a.run(4000);                                            // (the logo first, then the picture)
 const quiet = a.run(500);
-a.midi(0x90, 60, 100);
-const loud = a.run(300);
-a.midi(0x80, 60);
-ok(loud > 300 && loud > 4 * quiet, `a note in sounds (peak ${loud}, ${quiet} before)`);
-const note = a.key(7);
-ok(note === 60, `a key's note goes out (${note})`);
+a.midi(0x90, 62, 100);
+const loud = a.run(400);
+a.midi(0x80, 62);
+ok(loud > 300 && loud > 4 * quiet, `a note in sounds, with nothing playing (peak ${loud}, ${quiet} before)`);
+const note = a.key(9);
+ok(note === 62, `a key's note goes out (${note})`);
+
+const panel = a.names(0, 22).join(" ");
+ok(a.x.rfm1_labels_epoch() === 1 && panel === "TEMPO DRIFT PLACE NOTES TONE SPACE WEAR LEVEL BEAT BASS PAD LOOPS VOICE AIR HOME "
+    + "SAVE PULSE NEW PLAY KEEP OCT- OCT+", `the panel's names (${panel})`);
+ok(a.names(0, 49).every((t) => t.length <= 10), "ten characters at most");
+a.hold(FX);
+ok(a.x.rfm1_labels_epoch() !== 1 && a.names(3, 4)[0] === "LEVEL", "a layer held: the first knob is its level");
+a.hold(HOME);
+ok(a.names(22, 25).join(" ") === "F G A" && a.names(38, 40).join(" ") === "F# AB", "HOME held: the keys are the roots");
+a.hold(-1);
+ok(a.x.rfm1_labels_epoch() === 1 && a.names(22, 49).every((t) => !t), "let go: as before");
+
+// a computer's clock at 100 beats a minute for 16 beats, then its stop
+const played = [];
+const listen = (n) => { a.run(n); played.push(...a.outs()); };
+a.outs();
 a.midi(0xFA);
-for (let i = 0; i < 48; i++) { a.midi(0xF8); a.run(20); }
+for (let i = 0; i < 16 * 24; i++) { a.midi(0xF8); listen(25); }
+const kinds = new Set(played.filter((p) => (p >>> 8 & 0xF0) === 0x90 && p >>> 24).map((p) => (p >>> 8 & 15) + 1));
+ok([2, 3, 4, 10].every((c) => kinds.has(c)), `start and clock come in: bass, pad, loops and beat go out (channels ${[...kinds]})`);
+const steps = [];
+for (const p of played) if ((p >>> 0 & 0xF) === 0xF) steps.push(p);
+ok(steps.length === 0, "no clock is sent back");
 a.midi(0xFC);
-ok(a.x.rfm1_halted() === 0 && a.key(7) === 60, "start, two beats of clock and stop come in: still playing");
-const p = shape(a.lcd());
-a.run(1000);
-const q = shape(a.lcd());
-ok(p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 30, "the screen is the one shape, moving");
+listen(400);
+const before = played.length;
+listen(4000);
+ok(played.slice(before).every((p) => (p >>> 8 & 0xF0) !== 0x90 || !(p >>> 24)), "stop: no more notes");
+const held = new Map();
+for (const p of played) {
+    const st = p >>> 8 & 0xFF, k = (st & 15) << 8 | p >>> 16 & 0x7F, on = (st & 0xF0) === 0x90 && p >>> 24;
+    if (on) held.set(k, (held.get(k) ?? 0) + 1);
+    else if ((st & 0xE0) === 0x80) held.set(k, Math.max(0, (held.get(k) ?? 0) - 1));
+}
+ok([...held.values()].every((n) => !n), "every note that went out has ended");
+ok(a.x.rfm1_halted() === 0, "still running");
+
+const seen = a.lcd();
+let lit = 0, hue = 0;
+seen.forEach((v) => {
+    const c = (v & 0xFF) << 8 | v >> 8, r = (c >> 11) * 255 / 31, g = (c >> 5 & 63) * 255 / 63, b = (c & 31) * 255 / 31;
+    if (r + g + b < 60) return;
+    lit++;
+    if (!(r + 9 >= g && g + 9 >= b)) hue++;             // orange, from nearly black to nearly white
+});
+ok(lit > 500 && hue === 0, `a picture on the screen, in the one hue (${lit} lit, ${hue} of another)`);
+
+// what is left is kept by itself, a few seconds after the last touch, and a host keeps the flash's image
 a.press(OCT_UP);
-a.press(SAVE);
-ok(a.key(7) === 72, "the octave up");
+ok(a.key(9) === 74, "the octave up");
+a.run(3500);
 const b = start(a.flash());
-b.run(500);
-ok(b.key(7) === 72, "saved, and there again in a second instance");
-ok(start().key(7) === 60, "a fresh one starts from the defaults");
+b.run(4000);
+ok(b.key(9) === 74, "kept, and there again in a second instance");
+const c = start();
+c.run(4000);
+ok(c.key(9) === 62, "a fresh one starts from the defaults");
+const rest = c.run(1000);
+c.press(PLAY);
+const music = c.run(4000);
+ok(music > 300 && music > 4 * rest, `PLAY: music (peak ${music}, ${rest} before)`);
 console.log(fails ? `${fails} FAILED` : "all ok");
 process.exit(fails ? 1 : 0);

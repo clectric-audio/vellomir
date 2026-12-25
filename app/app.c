@@ -15,7 +15,16 @@
 #include "scene.c"
 
 /* --------------------------------------------------------------- settings --- */
-static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
+/* Each environment has a home: how it starts, until SAVE makes it how it is now. HOME goes back there. What the player
+ * leaves is kept by itself a while after the last touch, home or not, and is there again at the next start */
+#ifdef PLAT_RFM1
+enum { WITH_BLE = 0, KEEP_AFTER_MS = 2500 };                /* (a host saves a project when it likes, and no flash wears) */
+#else
+enum { WITH_BLE = FM1B_BLE, KEEP_AFTER_MS = 30000 };
+#endif
+static int8_t home_v[ENVS][NSET];
+static uint32_t home_seed[ENVS];         /* the music's too: 0 its first */
+static uint8_t unsaved;                  /* something differs from the flash */
 
 static int8_t env_start(uint32_t env, uint32_t s)      /* what setting s starts from in this environment */
 {
@@ -24,67 +33,91 @@ static int8_t env_start(uint32_t env, uint32_t s)      /* what setting s starts 
             return ENV_DEF[env][i].v;
     return SET[s].def;
 }
-static void settings_defaults(void)
+static int away(void)                    /* 1: this environment is not as its home is: SAVE is lit */
 {
-    for (uint32_t e = 0; e < ENVS; e++)
-        for (uint32_t s = 0; s < NSET; s++)
-            set_v[e][s] = env_start(e, s);
+    uint32_t e = (uint32_t)set_get(S_ENV);
+    for (uint32_t s = 0; s < NSET; s++)
+        if (SET[s].own && set_v[e][s] != home_v[e][s])
+            return 1;
+    return mus_seed(e) != home_seed[e];
 }
 
-/* the saved object: this head, envs x sets settings, then the music's own bytes (mus_store). A later version has more
- * settings (at the end) and more environments, and reads an older one's; what is missing starts as new */
+/* the saved object: this head, envs x sets settings, the same of the homes, the homes' seeds, then the music's own bytes
+ * (mus_store). A later version has more settings (at the end) and more environments, and reads an older one's; what is
+ * missing starts as new */
 #define SAVE_MAGIC 0x324D4C56u           /* "VLM2" */
 #define SAVE_MUS 512u
 typedef struct {
     uint32_t magic;
     uint8_t sets, envs, rsv[2];
-    int8_t v[ENVS * NSET + SAVE_MUS];
+    uint8_t b[2u * ENVS * NSET + 4u * ENVS + SAVE_MUS];
 } save_t;
+#define SAVE_HEAD 8u
 static save_t sav PLAT_POOL;
 
 static int save(void)                    /* 0 = saved */
 {
-    uint32_t n = ENVS * NSET;
+    uint8_t *p = sav.b;
+    int bad;
     sav.magic = SAVE_MAGIC;
     sav.sets = NSET;
     sav.envs = ENVS;
     sav.rsv[0] = sav.rsv[1] = 0;
-    memcpy(sav.v, set_v, n);
-    n += mus_store((uint8_t *)sav.v + n, SAVE_MUS);
-    return plat_store_save(OBJ_SETTINGS, &sav, (uint32_t)(sav.v - (int8_t *)&sav) + n);
+    memcpy(p, set_v, sizeof set_v);
+    p += sizeof set_v;
+    memcpy(p, home_v, sizeof home_v);
+    p += sizeof home_v;
+    memcpy(p, home_seed, sizeof home_seed);
+    p += sizeof home_seed;
+    p += mus_store(p, SAVE_MUS);
+    bad = plat_store_save(OBJ_SETTINGS, &sav, SAVE_HEAD + (uint32_t)(p - sav.b));
+    if (!bad)
+        unsaved = 0;
+    return bad;
+}
+static void rows(int8_t to[ENVS][NSET], const uint8_t *from)     /* a saved table: what is in range is taken */
+{
+    for (uint32_t e = 0; e < sav.envs && e < ENVS; e++)
+        for (uint32_t s = 0; s < sav.sets && s < NSET; s++) {
+            int8_t x = (int8_t)from[e * sav.sets + s];
+            if (x >= SET[s].lo && x <= SET[s].hi)
+                to[e][s] = x;
+        }
 }
 static void load(void)                   /* what was saved, or the defaults when there is nothing or it is wrong */
 {
     int got = plat_store_load(OBJ_SETTINGS, &sav, sizeof sav);
-    uint32_t n = got < 8 ? 0u : (uint32_t)got - 8u, e, s, v = (uint32_t)sav.sets * sav.envs;
-    settings_defaults();
-    if (got < 8 || sav.magic != SAVE_MAGIC || !v || v > n) {
+    uint32_t n = got < (int)SAVE_HEAD ? 0u : (uint32_t)got - SAVE_HEAD, e, s, v, head;
+    for (e = 0; e < ENVS; e++) {
+        for (s = 0; s < NSET; s++)
+            set_v[e][s] = home_v[e][s] = env_start(e, s);
+        home_seed[e] = 0;
+    }
+    unsaved = 0;
+    v = n && sav.magic == SAVE_MAGIC ? (uint32_t)sav.sets * sav.envs : 0u;
+    head = 2u * v + 4u * sav.envs;
+    if (!v || head > n) {
         mus_restore(0, 0);
         return;
     }
-    for (e = 0; e < sav.envs && e < ENVS; e++)
-        for (s = 0; s < sav.sets && s < NSET; s++) {
-            int8_t x = sav.v[e * sav.sets + s];
-            if (x >= SET[s].lo && x <= SET[s].hi)
-                set_v[e][s] = x;
-        }
-    mus_restore((const uint8_t *)sav.v + v, n - v);
+    rows(set_v, sav.b);
+    rows(home_v, sav.b + v);
+    memcpy(home_seed, sav.b + 2u * v, 4u * (sav.envs < ENVS ? sav.envs : ENVS));
+    mus_restore(sav.b + head, n - head);
 }
 
 /* --------------------------------------------------------------------- UI --- */
-/* the controls by their names in plat.h, in its order, for a screen reader */
-static const char *const BTN_NAME[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ",
-                                         "PLAY", "REC", "OCT-", "OCT+"};
 static const char *const NOTE_NAME[12] = {"C", "C SHARP", "D", "E FLAT", "E", "F", "F SHARP", "G", "A FLAT", "A",
                                           "B FLAT", "B"};
 static struct {
     uint32_t keys, btn;                  /* held at the last input */
     uint8_t note[NKEYS];                 /* the note each held key plays, 0 none */
     uint8_t prs[NKEYS];                  /* its pressure */
-    uint8_t used;                        /* the button held has done something with a knob or a key: letting go does nothing */
+    uint32_t used;                       /* the held buttons that have done something with a knob, a key or by being held:
+                                          * letting go of them does nothing */
+    uint32_t t_down;                     /* when the last button went down */
     uint8_t looking;                     /* Bluetooth MIDI devices: the scan's list is up (lib/btdev) */
     uint32_t t_near;                     /* when the player last did something */
-    uint32_t t_rec;                      /* REC went down (0: not held, or its hold has acted) */
     uint32_t volume;                     /* MASTER as last seen */
     uint32_t loops[LOOPS_MAX], kept;     /* their hits as last seen, for the keys' lights */
     uint32_t t_glim[NKEYS];              /* a key glimmers until then */
@@ -166,7 +199,7 @@ static void speak(void)
     ann_tick(plat_ms());
 }
 
-static void touched(void) { ui.t_near = plat_ms() | 1u; }    /* the player is at it */
+static void touched(void) { ui.t_near = plat_ms(); }    /* the player is at it */
 
 /* how near the player is: 1 for some seconds after they did something, then slowly to 0 */
 #define NEAR_MS 6000u
@@ -174,8 +207,11 @@ static void touched(void) { ui.t_near = plat_ms() | 1u; }    /* the player is at
 static float nearness(void)
 {
     uint32_t t = plat_ms() - ui.t_near;
-    if (!ui.t_near || t >= NEAR_MS + LEAVE_MS)
+    if (t >= NEAR_MS + LEAVE_MS) {
+        if (t >> 30)
+            ui.t_near += 1u << 29;           /* (weeks: the clock must not come round to it) */
         return 0.0f;
+    }
     return t <= NEAR_MS ? 1.0f : 1.0f - (float)(t - NEAR_MS) / (float)LEAVE_MS;
 }
 
@@ -200,7 +236,7 @@ static void change(uint32_t s, int32_t v)
     touched();
     if (v != set_get(s)) {
         *set_at(s) = (int8_t)v;
-        set_dirty = 1;
+        unsaved = 1;
         if (s == S_BLE)
             plat_ble_enable(v);
         apply();
@@ -210,29 +246,42 @@ static void change(uint32_t s, int32_t v)
     scn_show(s, set_frac(s));                /* (at its end too: the knob was turned, and that is as far as it goes) */
 }
 
-static uint32_t seed_now(void)               /* another one each time */
+static uint32_t seed_now(void)               /* another one each time, never 0 */
 {
     static uint32_t n;
     uint32_t x = plat_ms() * 2654435761u + ++n * 40503u + ui.keys;
     x ^= x >> 15;
     x *= 0x2C1B3C6Du;
-    return x ^ x >> 12;
+    return (x ^ x >> 12) | 1u;
 }
 
-/* HOME: this environment as it starts, in one press, wherever it has been taken, its first loops too. The root stays,
- * and what is not the environment's own */
-static void home(void)
+/* HOME: this environment as it was last saved, or as it starts (first: as it starts, even so), in one press, wherever it
+ * has been taken; and what the player left in the air goes. The root stays, and what is not the environment's own */
+static void home(int first)
 {
     uint32_t e = (uint32_t)set_get(S_ENV);
     for (uint32_t s = 0; s < NSET; s++)
         if (SET[s].own)
-            set_v[e][s] = env_start(e, s);
-    set_dirty = 1;
+            set_v[e][s] = first ? env_start(e, s) : home_v[e][s];
+    unsaved = 1;
     touched();
     apply();
     mus_home();
+    if (!first && home_seed[e])
+        mus_new(home_seed[e]);
     scn_show(SHOW_HOME, 1.0f);
-    app_say("HOME", "");
+    app_say("HOME", first ? "AS IT CAME" : "");
+}
+/* SAVE: this is its home now */
+static void settle(void)
+{
+    uint32_t e = (uint32_t)set_get(S_ENV);
+    int ok;
+    memcpy(home_v[e], set_v[e], NSET);
+    home_seed[e] = mus_seed(e);
+    ok = save() == 0;
+    scn_show(ok ? SHOW_SAVED : SHOW_SAVE_FAILED, 1.0f);
+    app_say(ok ? "SAVED" : "SAVE", ok ? "" : "FAILED");
 }
 
 int vellomir_ble_off(void) { return !set_get(S_BLE); }
@@ -250,7 +299,7 @@ static void ble_device_say(void)
 static void ble_device_button(void)
 {
     int ev;
-    if (!FM1B_BLE_CENTRAL || !set_get(S_BLE)) {
+    if (!WITH_BLE || !FM1B_BLE_CENTRAL || !set_get(S_BLE)) {
         app_say("BLUETOOTH", "OFF");
         return;
     }
@@ -279,7 +328,7 @@ static void key_down(uint32_t k)
     uint32_t v = touch_vel(k);
     touched();
     if (ui.btn >> B_HOME & 1u) {             /* HOME held: the root */
-        ui.used = 1;
+        ui.used |= 1u << B_HOME;
         change(S_ROOT, (5 + (int32_t)k) % 12);
         return;
     }
@@ -290,26 +339,20 @@ static void key_down(uint32_t k)
     mus_key(note, (float)v / 127.0f, 1);
 }
 
+/* The layers, HOME, ARP and REC act when they are let go, if nothing was done with them meanwhile: held, they give the
+ * knobs or the keys another job */
 static void button_down(uint32_t k)
 {
     touched();
-    if (k <= B_GLO) {                        /* a layer: on or off (a knob turned meanwhile sets its level instead) */
-        ui.used = 0;
-        change(S_BEAT + k, !set_get(S_BEAT + k));
-    } else if (k == B_HOME) {
-        ui.used = 0;                         /* (on release: held, a key gives the root) */
+    ui.used &= ~(1u << k);
+    ui.t_down = plat_ms();
+    if (k <= B_GLO) {
+        scn_show(S_BEAT + k, (float)set_get(S_BEAT + k));
     } else if (k == B_SAVE) {
-        int ok = save() == 0;
-        if (ok)
-            set_dirty = 0;
-        scn_show(ok ? SHOW_SAVED : SHOW_SAVE_FAILED, 1.0f);
-        app_say(ok ? "SAVED" : "SAVE", ok ? "" : "FAILED");
-    } else if (k == B_ARP) {
-        ui.used = 0;
-        change(S_PULSE, !set_get(S_PULSE));
+        settle();
     } else if (k == B_SEQ) {
         mus_new(seed_now());
-        set_dirty = 1;
+        unsaved = 1;
         scn_show(SHOW_NEW, 1.0f);
         app_say("NEW", "");
     } else if (k == B_PLAY) {
@@ -317,29 +360,39 @@ static void button_down(uint32_t k)
         mus_play(on);
         scn_show(SHOW_PLAY, on ? 1.0f : 0.0f);
         app_say(on ? "PLAY" : "STOP", "");
-    } else if (k == B_REC) {
-        ui.t_rec = plat_ms() | 1u;           /* on release (held a second: Bluetooth) */
-        if (ui.btn >> B_HOME & 1u) {
-            ui.used = 1;
-            ui.t_rec = 0;
-            ble_device_button();
-        }
-    } else if (k == B_OCTDN) {
-        change(S_OCTAVE, set_get(S_OCTAVE) - 1);
-    } else if (k == B_OCTUP) {
-        change(S_OCTAVE, set_get(S_OCTAVE) + 1);
-    } else {
-        app_say("BUTTON", BTN_NAME[k]);
+    } else if (k == B_REC && (ui.btn >> B_HOME & 1u)) {
+        ui.used |= 1u << B_HOME | 1u << B_REC;
+        ble_device_button();
+    } else if (k == B_OCTDN || k == B_OCTUP) {
+        change(S_OCTAVE, set_get(S_OCTAVE) + (k == B_OCTUP ? 1 : -1));
     }
+}
+static void button_held(void)            /* a second and a half: HOME as it came; REC Bluetooth off or on */
+{
+    uint32_t held = ui.btn & ~ui.used;
+    if (!(held & (1u << B_HOME | 1u << B_REC)) || plat_ms() - ui.t_down < 1500u)
+        return;
+    if (held >> B_HOME & 1u)
+        home(1);
+    else if (WITH_BLE)
+        change(S_BLE, !set_get(S_BLE));
+    else
+        return;
+    ui.used |= held;
 }
 static void button_up(uint32_t k)
 {
-    if (k == B_HOME && !ui.used)
-        home();
-    else if (k == B_REC && ui.t_rec)
+    touched();
+    if (ui.used >> k & 1u)
+        return;
+    if (k <= B_GLO)
+        change(S_BEAT + k, !set_get(S_BEAT + k));
+    else if (k == B_HOME)
+        home(0);
+    else if (k == B_ARP)
+        change(S_PULSE, !set_get(S_PULSE));
+    else if (k == B_REC)
         change(S_KEEP, !set_get(S_KEEP));
-    if (k == B_REC)
-        ui.t_rec = 0;
 }
 
 static void knob(uint32_t k, int32_t e)
@@ -348,31 +401,20 @@ static void knob(uint32_t k, int32_t e)
     uint32_t s = SETTING[k];
     int32_t n = e < 0 ? -e : e, step = n > 4 ? 5 : n + 1;      /* a faster turn goes further */
     touched();
-    if (k == EN_ALGO && FM1B_BLE_CENTRAL && ui.looking) {
+    if (k == EN_ALGO && WITH_BLE && FM1B_BLE_CENTRAL && ui.looking) {
         btdev_choose(btdev_pick() + e);
         ble_device_say();
         return;
     }
-    if (k >= EN_K1 && k <= EN_K4)            /* a button held: the knob sets something of that button's */
-        for (uint32_t b = 0; b < NB; b++) {
-            if (!(ui.btn >> b & 1u))
-                continue;
-            if (b <= B_GLO) {
-                s = S_BEAT_LEVEL + b;
-                if (!ui.used && !set_get(S_BEAT + b))
-                    change(S_BEAT + b, 1);   /* (its press switched it off) */
-            } else if (b == B_HOME) {
-                s = S_KEYS_LEVEL;
-            } else if (b == B_ARP) {
-                s = S_SWING;
-                if (!ui.used)
-                    change(S_PULSE, !set_get(S_PULSE));      /* (as it was) */
-            } else {
-                continue;
+    if (k >= EN_K1 && k <= EN_K4)            /* a button held: what the knob sets is that button's */
+        for (uint32_t b = 0; b <= B_ARP; b++)
+            if (ui.btn >> b & 1u && b != B_SAVE) {
+                s = b == B_HOME ? S_KEYS_LEVEL : b == B_ARP ? S_SWING : S_BEAT_LEVEL + b;
+                ui.used |= 1u << b;
+                if (b <= B_GLO && !set_get(S_BEAT + b))
+                    change(S_BEAT + b, 1);
+                break;
             }
-            ui.used = 1;
-            break;
-        }
     change(s, set_get(s) + (s == S_ENV || s == S_TEMPO ? e : e * step));
 }
 
@@ -397,7 +439,7 @@ static void lights(void)
         on |= (uint32_t)(set_get(S_BEAT + k) != 0) << k;
     on |= (uint32_t)(set_get(S_PULSE) != 0) << B_ARP | (uint32_t)(set_get(S_KEEP) != 0) << B_REC;
     on |= (uint32_t)(set_get(S_OCTAVE) < 0) << B_OCTDN | (uint32_t)(set_get(S_OCTAVE) > 0) << B_OCTUP;
-    on |= (uint32_t)(set_dirty != 0) << B_SAVE;
+    on |= (uint32_t)away() << B_SAVE;
     for (k = 0; k < NKEYS; k++) {
         uint32_t pc = (5u + k) % 12u;
         fit |= (mus_view.field >> pc & 1u) << k;
@@ -452,11 +494,7 @@ static void input(void)
             ui.btn &= ~bit;
         }
     }
-    if (ui.t_rec && plat_ms() - ui.t_rec >= 1000u) {      /* REC held a second: Bluetooth off or on */
-        ui.t_rec = 0;
-        if (FM1B_BLE)
-            change(S_BLE, !set_get(S_BLE));
-    }
+    button_held();
     touch_poll();                            /* the sensed keys' presses, velocities and pressure */
     keys = touch_keys();
     for (k = 0; k < NKEYS; k++) {
@@ -492,6 +530,8 @@ static void input(void)
     }
     apply();
     lights();
+    if (unsaved && plat_ms() - ui.t_near >= KEEP_AFTER_MS && save())
+        unsaved = 0;                         /* (it cannot be written: not again until something changes) */
 }
 void app_input_only(void) { input(); }
 
@@ -606,6 +646,7 @@ void app_init(void)
     snd_init();
     mus_init(0x51F15EEDu);
     load();
+    ui.t_near = plat_ms() - (1u << 29);      /* nobody yet */
     ui.volume = ~0u;
     apply();
 }
@@ -620,7 +661,7 @@ void app_frame(void)
 {
     input();
     speak();
-    if (FM1B_BLE_CENTRAL) {                  /* looking: a device found is named at once (REC connects to it) */
+    if (WITH_BLE && FM1B_BLE_CENTRAL) {      /* looking: a device found is named at once (REC connects to it) */
         static int found;
         int n = ui.looking ? btdev_count() : 0, ev;
         btdev_page(ui.looking && set_get(S_BLE));
@@ -656,8 +697,8 @@ static void app_sys_text(int32_t x, int32_t y, int face, const char *s, uint16_t
 }
 
 /* ------------------------------------------------------------ companion --- */
-/* the computer's side (fm1.toml companion = true: docs/COMPANION.md): what is saved is a file a page can download and
- * send back (app.h APP_FILE_OBJS); the platform checks a file whole before it saves it */
+/* the computer's side (fm1.toml companion = true: fm1-base/docs/COMPANION.md): what is saved is a file a page can
+ * download and send back (app.h APP_FILE_OBJS); the platform checks a file whole before it saves it */
 int app_file_busy(void) { return 0; }
 void app_file_changed(uint32_t obj)      /* the computer replaced it: use it */
 {
@@ -665,7 +706,38 @@ void app_file_changed(uint32_t obj)      /* the computer replaced it: use it */
         return;
     load();
     apply();
-    set_dirty = 0;
+}
+/* and every setting is a parameter with the setting's number */
+const char *app_param_group(uint32_t g)
+{
+    static const char *const GROUP[2] = {"EACH PLACE", "ALWAYS"};
+    return g < 2u ? GROUP[g] : 0;
+}
+int app_param(uint32_t i, plat_param_t *p)
+{
+    static const char *const SWITCH[2] = {"OFF", "ON"}, *const PLACE[ENVS] = {"1", "2", "3"};
+    int sw;
+    if (i >= NSET)
+        return -1;
+    sw = SET[i].lo == 0 && SET[i].hi == 1;
+    p->id = (uint16_t)(i + 1u);
+    p->type = sw || i == S_ROOT || i == S_ENV ? PLAT_PT_ENUM : PLAT_PT_NUMBER;
+    p->labels = sw ? SWITCH : i == S_ROOT ? NOTE_NAME : i == S_ENV ? PLACE : 0;
+    p->group = !SET[i].own;
+    p->flags = 0;
+    p->min = SET[i].lo;
+    p->max = SET[i].hi;
+    p->def = env_start((uint32_t)set_get(S_ENV), i);
+    p->name = SET[i].name;
+    p->unit = i == S_TEMPO ? "BPM" : 0;
+    return 0;
+}
+int32_t app_param_get(uint32_t i) { return i < NSET ? set_get(i) : 0; }
+int32_t app_param_set(uint32_t i, int32_t v)
+{
+    if (i < NSET)
+        change(i, v);
+    return app_param_get(i);
 }
 
 /* ------------------------------------------------- RemoteFM1's panel --- */
@@ -717,8 +789,10 @@ int app_expect(const char *what, int *got)
         *got = mus_view.kept;
     else if (!strcmp(what, "kept_hits"))
         *got = (int)mus_view.kept_hits;
-    else if (!strcmp(what, "dirty"))
-        *got = set_dirty;
+    else if (!strcmp(what, "away"))          /* this environment is not as its home is */
+        *got = away();
+    else if (!strcmp(what, "unsaved"))
+        *got = unsaved;
     else if (!strcmp(what, "prs"))           /* the pressure of the key held */
         for (uint32_t k = *got = 0; k < NKEYS; k++)
             *got += ui.prs[k];

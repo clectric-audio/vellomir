@@ -29,6 +29,14 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 int app_file_busy(void);                 /* 1: no file written now (playing) */
 void app_file_changed(uint32_t obj);     /* the computer wrote obj: load it again */
 
+/* the settings one by one, for a page or a computer (the same services): settings.h's table, each with its number */
+#define APP_PARAMS
+#define APP_PARAM_MAX 80
+int app_param(uint32_t i, plat_param_t *p);
+const char *app_param_group(uint32_t g);
+int32_t app_param_get(uint32_t i);
+int32_t app_param_set(uint32_t i, int32_t v);
+
 /* the contract: the platform calls these */
 void app_init(void);                     /* boot: the engine, then the saved settings (or defaults) */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* audio interrupt: n stereo frames, 24-bit */

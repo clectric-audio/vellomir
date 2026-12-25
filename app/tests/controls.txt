@@ -1,0 +1,278 @@
+# vellomir's controls in the host simulator, run by tests/run_tests.sh: what each knob, button and key does, MIDI in, what
+# is kept over a restart, and what a screen reader is told. Settings by their numbers, from 1 (app/settings.h):
+#   1 PLACE 2 TEMPO 3 DRIFT 4 NOTES 5 TONE 6 SPACE 7 WEAR 8 ROOT, 9..14 the layers, 15..20 their levels, 21 SWING,
+#   22 KEYS LEVEL 23 OCTAVE 24 PULSE 25 KEEP 26 SNAP 27 MIDI NOTES 28 MIDI CLOCK 29 BLUETOOTH
+wait 3500
+# as it comes: environment 1, stopped, nothing to save
+expect set.1 0
+expect set.2 64
+expect playing 0
+expect away 0
+expect near100 0
+# the knobs: one step each, a faster turn goes further
+turn SELECT 3
+wait 50
+expect set.2 67
+expect near100 100
+expect away 1
+turn ALGO 1
+wait 50
+expect set.3 42
+turn K1 -1
+turn K2 1
+turn K3 1
+turn K4 1
+wait 50
+expect set.4 38
+expect set.5 42
+expect set.6 62
+expect set.7 37
+spin K2 40
+wait 50
+expect set.5 100
+spin K2 -100
+wait 50
+expect set.5 0
+# the layers: a tap off, a tap on
+tap FX
+wait 50
+expect set.9 0
+tap FX
+wait 50
+expect set.9 1
+tap GLO
+wait 50
+expect set.14 0
+# held, K1 is its level (and it is on), and letting go does nothing more
+press GLO
+wait 50
+turn K1 2
+wait 50
+release GLO
+wait 50
+expect set.14 1
+expect set.20 74
+expect set.4 38
+# ARP: the keys repeat; held, K1 is the swing
+tap ARP
+wait 50
+expect set.24 1
+press ARP
+wait 50
+turn K1 1
+wait 50
+release ARP
+wait 50
+expect set.24 1
+expect set.21 42
+tap ARP
+wait 50
+expect set.24 0
+# REC: the notes stay
+tap REC
+wait 50
+expect set.25 1
+tap REC
+wait 50
+expect set.25 0
+# HOME held: a key is the root (key 0 is an F), K1 the level of the keys, and the environment stays as it is
+expect set.8 2
+press HOME
+wait 50
+tapkey 7 100
+wait 50
+turn K1 1
+wait 50
+release HOME
+wait 50
+expect set.8 0
+expect set.22 72
+expect set.2 67
+# the octave, no further than two
+tap OCT+
+tap OCT+
+tap OCT+
+wait 50
+expect set.23 2
+tap OCT-
+tap OCT-
+wait 50
+expect set.23 0
+# PRESET: another environment keeps settings of its own; the root is the same everywhere
+turn PRESET 1
+wait 50
+expect set.1 1
+expect set.2 74
+expect set.8 0
+expect away 0
+turn PRESET -1
+wait 50
+expect set.2 67
+expect set.5 0
+expect away 1
+# HOME: back to how it starts, in one press
+tap HOME
+wait 50
+expect set.2 64
+expect set.3 40
+expect set.5 40
+expect set.20 70
+expect away 0
+# SAVE: this is its home now; HOME comes back here, held a second and a half to how it came
+turn SELECT 5
+tap SAVE
+wait 50
+expect store_writes 1
+expect away 0
+turn SELECT -9
+wait 50
+expect set.2 60
+expect away 1
+tap HOME
+wait 50
+expect set.2 69
+expect away 0
+press HOME
+wait 1700
+release HOME
+wait 50
+expect set.2 64
+expect away 1
+tap HOME
+wait 50
+expect set.2 69
+# NEW: another music, HOME brings the old one back
+tap SEQ
+wait 50
+expect away 1
+tap HOME
+wait 50
+expect away 0
+# what is left is kept by itself, half a minute after the last touch, and is there after a restart, home or not
+turn SELECT 1
+turn PRESET 2
+turn K4 -1
+wait 50
+expect unsaved 1
+expect store_writes 1
+wait 31000
+expect unsaved 0
+expect store_writes 2
+reboot
+wait 3500
+expect set.1 2
+expect set.7 48
+turn PRESET -2
+wait 50
+expect set.2 70
+tap HOME
+wait 50
+expect set.2 69
+# nothing changes by itself: an hour of music later (here: a minute) every setting is as it was left
+tap PLAY
+wait 100
+expect playing 1
+wait 60000
+expect set.2 69
+expect set.3 40
+expect set.4 40
+expect set.5 40
+expect set.6 60
+expect set.7 35
+expect near100 0
+tap PLAY
+wait 100
+expect playing 0
+# controllers, on any channel: 0..127 over the setting's range; a program is an environment
+midi B0 15 7F
+midi B5 11 40
+midi B0 67 00
+wait 50
+expect set.2 100
+expect set.5 50
+expect set.10 0
+midi C0 01 00
+wait 50
+expect set.1 1
+midi C0 40 00
+wait 50
+expect set.1 1
+# transport from a computer
+midi FA 00 00
+wait 50
+expect playing 1
+midi FC 00 00
+wait 50
+expect playing 0
+# a key and its pressure go out on channel 1; the notes are the ones that fit
+out
+key 9 down 100 80
+wait 700
+expect prs >40
+key 9 up
+wait 100
+expect_out USB 90 3E 64
+expect_out USB 80 3E 00
+# what a screen reader hears
+listen
+wait 100
+said vellomir. STOPPED. PLACE 2
+turn SELECT 1
+wait 50
+said TEMPO 75
+tap FX
+wait 50
+said BEAT OFF
+press HOME
+wait 50
+tapkey 1 100
+wait 50
+release HOME
+wait 50
+said ROOT F SHARP
+tap SAVE
+wait 50
+said SAVED
+flash_fail 1
+tap SAVE
+wait 50
+said SAVE FAILED
+flash_fail 0
+# REC held: Bluetooth off (and off after a restart too), then on again
+press REC
+wait 1700
+release REC
+wait 50
+said BLUETOOTH OFF
+expect ble 0
+expect set.25 0
+tap SAVE
+wait 50
+reboot
+wait 3500
+expect ble 0
+press REC
+wait 1700
+release REC
+wait 1200
+said BLUETOOTH ON
+expect ble 2
+# HOME and REC: look for Bluetooth MIDI devices, connect to the one found, let it go (lib/btdev)
+press HOME
+wait 30
+tap REC
+said BLE SCANNING
+wait 700
+said DEVICE BLE MIDI
+tap REC
+said CONNECTING BLE MIDI
+wait 500
+said DEVICE CONNECTED
+expect ble_dev 4
+tap REC
+said BLE DISCONNECTED
+release HOME
+wait 100
+expect ble_dev 0
+expect set.25 0
+unsaid LOST

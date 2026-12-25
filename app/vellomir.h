@@ -96,6 +96,7 @@ static void mus_block(uint32_t n);       /* audio interrupt, before each snd_ren
 static void mus_play(int on);            /* start, stop: it comes in and goes out softly */
 static void mus_new(uint32_t seed);      /* new loops, beat and bass in the same place: they melt in over a few seconds */
 static void mus_home(void);              /* this environment's first ones again, and the notes kept melt away */
+static uint32_t mus_seed(uint32_t env);  /* the seed it has now: 0 its first */
 static void mus_key(int32_t note, float vel, int on);   /* a panel key (vel 0..1): sounds at once, goes out on MIDI channel
                                           * 1, then comes round again */
 static int32_t mus_snap(int32_t note);   /* the nearest note that fits */

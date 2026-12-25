@@ -4,13 +4,15 @@
   "name": "vellomir",
   "author": "clectric.audio",
   "license": "MPL-2.0",
-  "description": "A generative musical instrument for the FM-1. This first step is only the setup: one moving shape on the screen and a simple voice on the keys.",
-  "tags": ["generative"],
+  "tagline": "Slow generative music for any room",
+  "description": "vellomir plays slow music that never comes round twice: dusty half-time drums, deep bass, held chords, a far voice and drifting loops, in three places. Every knob and button answers at once. Leave it alone and it melts into the room.",
+  "tags": ["generative", "ambient", "groovebox"],
   "source": "https://github.com/clectric-audio/vellomir",
+  "screenshot": "docs/img/screen.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["bluetooth-midi", "bluetooth-midi-devices", "usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader", "companion"]
   },
-  "credits": "Built on fm1-base and felucca-bsp."
+  "credits": "Inspired by Brian Eno and David Bowie. Built on fm1-base and felucca-bsp."
 }

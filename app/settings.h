@@ -23,40 +23,41 @@ _Static_assert(NSET <= 80, "80 settings at most");
 typedef struct {
     int8_t lo, hi, def;                  /* def: where it starts, unless ENV_DEF says another */
     uint8_t cc;                          /* its MIDI controller, 0 none: 0..127 over lo..hi */
-    uint8_t own;                         /* 1: each environment keeps its own, as you left it there */
+    uint8_t own;                         /* 1: each environment keeps its own, as the player left it there */
     const char *name;                    /* for a screen reader and a computer: never on the screen */
 } setting_t;
 
+/* (the comments on the right are docs/SETTINGS.md's words: tools/settings_doc.py) */
 static const setting_t SET[NSET] = {
-    [S_ENV] = {0, ENVS - 1, 0, 20, 0, "PLACE"},
-    [S_TEMPO] = {40, 100, 66, 21, 1, "TEMPO"},             /* beats a minute */
-    [S_DRIFT] = {0, 100, 40, 22, 1, "DRIFT"},              /* how far it strays by itself, and comes back */
-    [S_NOTES] = {0, 100, 45, 16, 1, "NOTES"},              /* few .. many */
-    [S_TONE] = {0, 100, 45, 17, 1, "TONE"},                /* dark .. light */
-    [S_SPACE] = {0, 100, 50, 18, 1, "SPACE"},              /* near .. far */
-    [S_WEAR] = {0, 100, 35, 19, 1, "WEAR"},                /* new .. worn */
-    [S_ROOT] = {0, 11, 2, 23, 0, "ROOT"},                  /* semitones above C: the same in every environment */
-    [S_BEAT] = {0, 1, 1, 102, 1, "BEAT"},                  /* the layers, on or off */
-    [S_BASS] = {0, 1, 1, 103, 1, "BASS"},
-    [S_PAD] = {0, 1, 1, 104, 1, "PAD"},
-    [S_LOOPS] = {0, 1, 1, 105, 1, "LOOPS"},
-    [S_VOICE] = {0, 1, 1, 106, 1, "VOICE"},
-    [S_AIR] = {0, 1, 1, 107, 1, "AIR"},
-    [S_BEAT_LEVEL] = {0, 100, 70, 108, 1, "BEAT LEVEL"},   /* 70: as the environment has it */
-    [S_BASS_LEVEL] = {0, 100, 70, 109, 1, "BASS LEVEL"},
-    [S_PAD_LEVEL] = {0, 100, 70, 110, 1, "PAD LEVEL"},
-    [S_LOOPS_LEVEL] = {0, 100, 70, 111, 1, "LOOPS LEVEL"},
-    [S_VOICE_LEVEL] = {0, 100, 70, 112, 1, "VOICE LEVEL"},
-    [S_AIR_LEVEL] = {0, 100, 70, 113, 1, "AIR LEVEL"},
-    [S_SWING] = {0, 100, 40, 24, 1, "SWING"},              /* straight .. triplets */
-    [S_KEYS_LEVEL] = {0, 100, 70, 114, 0, "KEYS LEVEL"},
-    [S_OCTAVE] = {-2, 2, 0, 115, 0, "OCTAVE"},
-    [S_PULSE] = {0, 1, 0, 116, 0, "PULSE"},                /* held keys repeat in time */
-    [S_KEEP] = {0, 1, 0, 117, 0, "KEEP"},                  /* the notes you play no longer fade as they come round */
-    [S_SNAP] = {0, 1, 1, 118, 0, "SNAP"},                  /* the panel's keys play the nearest note that fits */
-    [S_MIDI_NOTES] = {0, 1, 1, 25, 0, "MIDI NOTES"},       /* what it plays goes out */
-    [S_MIDI_CLOCK] = {0, 1, 0, 26, 0, "MIDI CLOCK"},       /* its own clock goes out */
-    [S_BLE] = {0, 1, 1, 0, 0, "BLUETOOTH"},
+    [S_ENV] = {0, ENVS - 1, 0, 20, 0, "PLACE"},             /* which environment plays */
+    [S_TEMPO] = {40, 100, 66, 21, 1, "TEMPO"},              /* beats a minute */
+    [S_DRIFT] = {0, 100, 40, 22, 1, "DRIFT"},               /* how far it strays by itself before it comes back */
+    [S_NOTES] = {0, 100, 45, 16, 1, "NOTES"},               /* how many notes there are, in every layer */
+    [S_TONE] = {0, 100, 45, 17, 1, "TONE"},                 /* from dark to light */
+    [S_SPACE] = {0, 100, 50, 18, 1, "SPACE"},               /* from close to far away: the room and the echo */
+    [S_WEAR] = {0, 100, 35, 19, 1, "WEAR"},                 /* from a new record to an old one */
+    [S_ROOT] = {0, 11, 2, 23, 0, "ROOT"},                   /* the key it is in */
+    [S_BEAT] = {0, 1, 1, 102, 1, "BEAT"},                   /* the drums */
+    [S_BASS] = {0, 1, 1, 103, 1, "BASS"},                   /* the bass */
+    [S_PAD] = {0, 1, 1, 104, 1, "PAD"},                     /* the held chords */
+    [S_LOOPS] = {0, 1, 1, 105, 1, "LOOPS"},                 /* the loops that never line up twice */
+    [S_VOICE] = {0, 1, 1, 106, 1, "VOICE"},                 /* the far voice */
+    [S_AIR] = {0, 1, 1, 107, 1, "AIR"},                     /* the record's surface, and what is outside */
+    [S_BEAT_LEVEL] = {0, 100, 70, 108, 1, "BEAT LEVEL"},    /* how loud the drums are: 70 is as the place has them */
+    [S_BASS_LEVEL] = {0, 100, 70, 109, 1, "BASS LEVEL"},    /* the same for the bass */
+    [S_PAD_LEVEL] = {0, 100, 70, 110, 1, "PAD LEVEL"},      /* for the held chords */
+    [S_LOOPS_LEVEL] = {0, 100, 70, 111, 1, "LOOPS LEVEL"},  /* for the loops */
+    [S_VOICE_LEVEL] = {0, 100, 70, 112, 1, "VOICE LEVEL"},  /* for the far voice */
+    [S_AIR_LEVEL] = {0, 100, 70, 113, 1, "AIR LEVEL"},      /* for the air */
+    [S_SWING] = {0, 100, 40, 24, 1, "SWING"},               /* pairs of notes from even to long and short */
+    [S_KEYS_LEVEL] = {0, 100, 70, 114, 0, "KEYS LEVEL"},    /* how loud the keys are */
+    [S_OCTAVE] = {-2, 2, 0, 115, 0, "OCTAVE"},              /* the panel's keys, down or up */
+    [S_PULSE] = {0, 1, 0, 116, 0, "PULSE"},                 /* held keys repeat in time */
+    [S_KEEP] = {0, 1, 0, 117, 0, "KEEP"},                   /* the notes you play come round for good, not fading */
+    [S_SNAP] = {0, 1, 1, 118, 0, "SNAP"},                   /* the panel's keys play the nearest note that fits */
+    [S_MIDI_NOTES] = {0, 1, 1, 25, 0, "MIDI NOTES"},        /* what plays goes out as MIDI notes */
+    [S_MIDI_CLOCK] = {0, 1, 0, 26, 0, "MIDI CLOCK"},        /* its own clock goes out */
+    [S_BLE] = {0, 1, 1, 0, 0, "BLUETOOTH"},                 /* Bluetooth MIDI, on an FM-1 */
 };
 
 /* what each environment starts from, where it is not the table's (S_ENV, 0, ends a row) */

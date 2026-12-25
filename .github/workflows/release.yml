@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 clectric.audio
+# When a release is published on GitHub: build its .rfm1 from the release's commit, test it and attach it. RemoteFM1's
+# directory looks for a newer one there every night (docs/REMOTEFM1.md). Nothing here runs before there is a release.
+name: release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  rfm1:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      EMSDK: 6.0.10
+      FM1VST: e50e77ec41dedd8d8c041186a7d01978c80570e2      # Quixotic7/FM1VST: tools/rfm1_check.py, run and not kept
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/checkout@v4
+        with: { repository: Quixotic7/FM1VST, ref: "${{ env.FM1VST }}", path: app/build/fm1vst, sparse-checkout: tools }
+      - name: Tools
+        run: |
+          pip install --break-system-packages Pillow
+          git clone --depth 1 --branch "$EMSDK" https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK"
+      - name: Build and test
+        run: |
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          tools/release.sh "${TAG#v}" app/build/fm1vst
+      - name: Attach
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload "$TAG" app/build/release/*.rfm1 --clobber

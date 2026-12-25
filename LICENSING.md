@@ -5,6 +5,9 @@ fm1-base's template, Copyright (C) 2026 Charles Vestal, MPL-2.0; they keep that 
 
 Nothing in the firmware may be under a licence stricter than MPL-2.0. MIT, BSD and Apache-2.0 are fine. GPL code is not.
 
+The licence covers the code and the picture files. It gives no right to use the names clectric.audio and vellomir, or
+the logo, as marks (MPL-2.0, section 2.3): a changed version needs a name and a logo of its own.
+
 ## What it uses
 
 | Part | Licence | Its notices |

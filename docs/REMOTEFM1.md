@@ -1,37 +1,44 @@
 # RemoteFM1
 
-vellomir is to support what RemoteFM1 offers and to be listed in its "Get firmware" directory. This is the plan. So
-far the `.rfm1` builds and is tested, and the directory card (`RemoteFM1Metadata.json`) is made. Checked on 2026-12-25 against RemoteFM1IOS `bb83b0a`,
-FM1VST `b76c291`, RemoteFM1FW `88e9a9e` and fm1-base `6701f09`, by reading their documents and source.
+[RemoteFM1](https://remotefm1.com) runs FM-1 firmwares in a browser, on iOS and Android, in music programs and on the
+Ableton Move. It runs an `.rfm1` file, which fm1-base builds from the same app as everything else. vellomir is made for
+it first.
 
-RemoteFM1 runs an `.rfm1` file, which fm1-base builds from the same app: `fm1-base/tools/build.py app --rfm1`.
-`app/tests/remote_test.mjs` drives it as RemoteFM1 does: notes in and out, clock in, a saved setting, the screen.
+This page says what vellomir uses of it, and how it gets into its directory. Checked on 2026-12-25 against
+[remotefm1format](https://github.com/Quixotic7/remotefm1format), RemoteFM1IOS `bb83b0a`, FM1VST `b76c291`, RemoteFM1FW
+`88e9a9e` and fm1-base `6701f09`, by reading their documents and source.
 
-## What it offers, and what the app has to do
+## What RemoteFM1 offers, and what vellomir does with it
 
-| Feature | For an `.rfm1` today | What the app needs |
-| --- | --- | --- |
-| Notes in | Yes. "Keys from MIDI" in RemoteFM1 can play the panel's keys instead | Done: `midi_in` in `app.c` plays them |
-| Clock and transport in | Yes: 24 ticks a beat, Start, Stop, Continue, Song Position | To build: `midi_in` ignores them. One clock in the app, its own or the one it follows |
-| MIDI out | Yes, what the app sends to USB | Done for the keys: `TO_USB` must stay among the outs of whatever is sent later |
-| Saved state | Yes: the host keeps the app's flash image | Keep everything that must come back in a stored object. What was never saved is not in the image |
-| The knobs, buttons and keys from a music app | Yes, as 49 fixed parameters, by their printed names | Nothing |
-| 80 settings of the app's own (P01 to P80) | **No.** Only for firmwares built into RemoteFM1; format version 1 carries none | See Settings below |
-| Fixed names on the panel's controls | From `RemoteFM1Metadata.json`, when RemoteFM1FW builds the file | Wording to be decided, so none are given |
-| Names that change while it plays | Not in the iOS app yet, and fm1-base does not export them | Nothing yet |
+| Feature | In vellomir |
+| --- | --- |
+| Notes in | They play the keys. "Keys from MIDI" in RemoteFM1 plays the panel's keys instead |
+| Clock and transport in | It follows them: Start, Stop, Continue, Song Position |
+| MIDI out | Every part on a channel of its own ([SETTINGS.md](SETTINGS.md) turns it off; the README has the channels) |
+| Saved state | What is left is kept by itself a few seconds after the last touch, so a music program that saves its project has it |
+| The knobs, buttons and keys from a music program | RemoteFM1's own 49 parameters, by the names printed on an FM-1 |
+| Settings | Each has a number and a MIDI controller ([SETTINGS.md](SETTINGS.md)) |
+| Names on the panel | Live ones: they change while a button is held. The same names in `RemoteFM1Metadata.json` |
+| A card and a skin | `RemoteFM1Metadata.json`, `docs/img/card.png` and the skin's pictures |
 
-## Settings
+Not yet: 80 settings as a music program's own parameters (P01 to P80). RemoteFM1 has those only for firmwares built into
+it, and an `.rfm1` cannot carry them so far. The numbers in SETTINGS.md are ready for it. The Ableton Move's extras (its
+display, its pads' parameters) need more in fm1-base's `.rfm1` first.
 
-One table in the app will describe every setting: a number that never changes, its range, its default and a neutral
-name. New settings go at the end, and there are 80 at most. Everything else reads that table:
+## Making the file
 
-- MIDI controllers in, one a setting. This reaches the app from a music app such as AUM today.
-- fm1-base's companion parameters over USB (`APP_PARAMS`; its limit is 64 unless `APP_PARAM_MAX` says 80).
-- P01 to P80, if a later `.rfm1` format carries them.
+    tools/release.sh 0.1.0                      # app/build/release/vellomir-0.1.0.rfm1: built, tested, its skin in it
 
-The names never go on the FM-1's screen. Their wording is not decided.
+It has to be made from a commit that is public by then: the file names it as its source. When a release is published on
+GitHub, `.github/workflows/release.yml` makes the same file from the release's commit and attaches it.
 
 ## Being listed
 
-The maintainer of RemoteFM1FW decides which firmwares are listed. It builds from a public repository's release, and
-later releases can attach their own `.rfm1`. Neither the release nor the request is made yet.
+1. The repository is public, and a release on GitHub has the `.rfm1`: a tag like `v0.1.0` (no beta or test in it), the
+   same version in the file.
+2. Someone asks for it, once, with the form [Add a firmware to the RemoteFM1
+   catalog](https://github.com/Quixotic7/RemoteFM1FW/issues/new?template=add-firmware.yml). The maintainer tries it and
+   decides.
+3. From then on a newer release is picked up by itself, every night.
+
+None of this has been done yet.

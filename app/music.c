@@ -6,8 +6,10 @@ static uint32_t mt_step;
 static struct { volatile uint32_t w, r; volatile uint32_t q[32]; } mt_keys;   /* the panel's keys, main loop to interrupt */
 static void mus_init(uint32_t seed) { (void)seed; mus_view.tempo = 66.0f; mus_view.field = 0xAADu; }
 static void mus_play(int on) { mus_view.playing = (uint8_t)on; snd.run = on ? 1.0f : 0.0f; if (on) mt_pos = 0.0f, mt_step = 0; }
-static void mus_new(uint32_t seed) { (void)seed; }
-static void mus_home(void) {}
+static uint32_t mt_seed[ENVS];
+static void mus_new(uint32_t seed) { mt_seed[set_get(S_ENV)] = seed; }
+static void mus_home(void) { mt_seed[set_get(S_ENV)] = 0; }
+static uint32_t mus_seed(uint32_t env) { return mt_seed[env]; }
 static void mus_key(int32_t note, float vel, int on)
 {
     if (mt_keys.w - mt_keys.r < 32u)
