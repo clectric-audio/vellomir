@@ -172,13 +172,14 @@ def icon(size, fill=0.88):
 
 
 def lockup(h=420):
-    """the name with the logo after it: facets and the picture's size"""
+    """the name with the logo close after it, the foot of its case just under the word: facets and the picture's size"""
     k = h / 700
     word, w = lettering()
     lw = 1.72 * k
     x0, y0, x1, y1 = bounds(logo())
-    after = 60 * k + w * lw + 78 * k
-    return placed(word, lw, 60 * k, h / 2 - 34 * lw) + placed(logo(), k, after - k * x0, h / 2 - k * (y0 + y1) / 2), \
+    top, after = h / 2 - k * (y0 + y1) / 2, 60 * k + w * lw + 30 * k
+    foot = top + k * (BOX[3] + FRAME / 2 - RIM)
+    return placed(word, lw, 60 * k, foot - 100 * lw) + placed(logo(), k, after - k * x0, top), \
         (int(after + k * (x1 - x0) + 45 * k), h)
 
 
