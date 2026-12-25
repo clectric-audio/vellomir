@@ -111,19 +111,20 @@ def knob(x, y, deg, n=48):
     return out
 
 
-def logo():
+def case():
     x0, y0, x1, y1 = BOX
     h, d = FRAME / 2, FRAME * 0.29
-    out = bevel(cut_box(x0 - h, y0 - h, x1 + h, y1 + h, CUT + d), RIM)
-    out.append((cut_box(x0 + h, y0 + h, x1 - h, y1 - h, CUT - d), BLACK))
-    for k in KNOBS:
-        out += knob(*k)
+    return bevel(cut_box(x0 - h, y0 - h, x1 + h, y1 + h, CUT + d), RIM) + \
+        [(cut_box(x0 + h, y0 + h, x1 - h, y1 - h, CUT - d), BLACK)]
+
+
+def bolt():
     b = grown(BOLT, BOLT_GROW)
-    out.append((grown(b, BOLT_GAP), BLACK))
-    out += bevel(b, BOLT_RIM)
-    for s in STARS:
-        out += star(*s)
-    return out
+    return [(grown(b, BOLT_GAP), BLACK)] + bevel(b, BOLT_RIM)
+
+
+def logo():
+    return case() + [f for k in KNOBS for f in knob(*k)] + bolt() + [f for s in STARS for f in star(*s)]
 
 
 # the lettering: x-height 100, stems 31, cut corners: width, outlines, holes
@@ -164,11 +165,16 @@ def bounds(facets):
     return min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p), max(y for _, y in p)
 
 
-def icon(size, fill=0.88):
-    """the logo in the middle of a square"""
+def middle(size, fill):
+    """how the logo goes into the middle of a square: how much larger, moved by"""
     x0, y0, x1, y1 = bounds(logo())
     k = fill * size / max(x1 - x0, y1 - y0)
-    return placed(logo(), k, size / 2 - k * (x0 + x1) / 2, size / 2 - k * (y0 + y1) / 2)
+    return k, size / 2 - k * (x0 + x1) / 2, size / 2 - k * (y0 + y1) / 2
+
+
+def icon(size, fill=0.88):
+    """the logo in the middle of a square"""
+    return placed(logo(), *middle(size, fill))
 
 
 def lockup(h=420):
@@ -201,6 +207,65 @@ def svg(facets, w, h, title):
             f'<rect width="{w}" height="{h}" fill="#000"/>\n{body}\n</svg>\n').encode()
 
 
+def level(c):
+    """a colour as light on the screen (app/scene.c): 0 black, 110 in shade, 175 plain, 232 lit"""
+    if c == BLACK:
+        return 0
+    if c[2] >= FACE[2]:
+        return round(175 + 57 * (c[2] - FACE[2]) / (LIT[2] - FACE[2]))
+    return round(175 - 65 * (FACE[0] - c[0]) / (FACE[0] - SHADE[0]))
+
+
+def header(size=240, tall=200):
+    """app/logo.h: the logo for the FM-1's screen, which draws it at boot and moves its parts"""
+    k, dx, dy = middle(size, tall / size)
+    corners, facets = [], []
+    for part, shape in enumerate([case(), bolt()] + [star(*s) for s in STARS]):
+        for outline, c in placed(shape, k, dx, dy):
+            outline = [(round(16 * x), round(16 * y)) for x, y in outline]
+            corners += [f"{{{x}, {y}}}" for x, y in outline]
+            rows = min(y for _, y in outline) // 16, min(max(y for _, y in outline) // 16, size - 1)
+            facets.append(f"{{{len(outline)}, {level(c)}, {part}, {rows[0]}, {rows[1]}}}")
+    knobs = [f"{{{round(16 * (dx + k * x))}, {round(16 * (dy + k * y))}, {deg / 360 - 0.25:.4f}f}}"
+             for x, y, deg in KNOBS]
+    r, rim, pointer = (round(16 * k * n) for n in (KNOB_R, KNOB_RIM, POINTER))
+
+    def table(items):
+        rows = ["   "]
+        for i in items:
+            if len(rows[-1]) + len(i) > 117:
+                rows.append("   ")
+            rows[-1] += f" {i},"
+        return "\n".join(rows)
+    return f"""/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 clectric.audio */
+/* The logo as the screen shows it at boot. Made by tools/logo.py from the shapes in it: change them there, not here.
+ * Places in 1/16 pixel from the screen's upper left corner; light as scene.c has it: 0 black, 110 in shade, 175 plain,
+ * 232 lit. */
+#pragma once
+#include <stdint.h>
+
+/* the facets' corners, one facet after the other */
+static const int16_t LOGO_CORNER[][2] = {{
+{table(corners)}
+}};
+/* the facets in the order they are painted: how many corners; light; part: 0 the case, 1 the bolt and the black round
+ * it, 2.. the stars; the first and the last row of pixels */
+static const struct {{ uint8_t corners, light, part, y0, y1; }} LOGO_FACET[] = {{
+{table(facets)}
+}};
+/* the knobs, painted after the case and before the bolt, which hides the fourth but for a sliver: the middle; where the
+ * pointer points (turns, 0 to the right, clockwise) */
+static const struct {{ int16_t x, y; float at; }} LOGO_KNOB[] = {{
+{table(knobs)}
+}};
+/* a knob's radius, its rim's width, half its pointer's width */
+enum {{ LOGO_KNOB_R = {r}, LOGO_KNOB_RIM = {rim}, LOGO_KNOB_POINTER = {pointer} }};
+#define LOGO_LIGHT_X ({LIGHT[0]}f)          /* where the light comes from */
+#define LOGO_LIGHT_Y ({LIGHT[1]}f)
+""".encode()
+
+
 def files():
     lock, size = lockup()
     big = [([(2 * x, 2 * y) for x, y in p], c) for p, c in lock]
@@ -210,6 +275,7 @@ def files():
         "docs/img/card.png": png(icon(512), 512, 512),
         "docs/img/vellomir.svg": svg(lock, *size, "vellomir, by clectric.audio"),
         "docs/img/vellomir.png": png(big, 2 * size[0], 2 * size[1], 3),
+        "app/logo.h": header(),
     }
 
 
