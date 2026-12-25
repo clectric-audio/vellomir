@@ -26,11 +26,13 @@ LIGHT = (-0.55, -0.835)                         # where the light comes from
 BOX = (284.5, 230.5, 604.5, 550.5)              # the case, a square: the middle of its frame
 FRAME, CUT, RIM = 30, 36, 14                    # the frame's width, its cut corners, the width of its facets
 KNOB_R, KNOB_RIM, POINTER = 48, 11, 7
-# the knobs: two by two (the bolt hides the fourth), as far from each other as from the frame, both ways
+# the knobs: two by two, as far from each other as from the frame, both ways; only a sliver of the fourth shows from
+# behind the bolt
 KNOB_GAP = (BOX[2] - BOX[0] - FRAME - 4 * KNOB_R) / 3
 COL = [BOX[0] + FRAME / 2 + KNOB_GAP + KNOB_R + i * (KNOB_GAP + 2 * KNOB_R) for i in (0, 1)]
 ROW = [BOX[1] + FRAME / 2 + KNOB_GAP + KNOB_R + i * (KNOB_GAP + 2 * KNOB_R) for i in (0, 1)]
-KNOBS = [(COL[0], ROW[0], 45), (COL[1], ROW[0], -45), (COL[0], ROW[1], 78)]   # centre, where the pointer points (degrees)
+KNOBS = [(COL[0], ROW[0], 45), (COL[1], ROW[0], -45), (COL[0], ROW[1], 78), (COL[1], ROW[1], 123)]     # centre, where the
+                                                # pointer points (degrees; the fourth's is behind the bolt)
 BOLT = [(433.0, 574.2), (578.6, 352.1), (685.9, 351.2), (593.5, 474.4), (718.6, 453.8), (469.4, 774.9), (570.2, 554.6)]
 BOLT_GROW, BOLT_RIM, BOLT_GAP = 5, 17, 19       # grown by, its facets' width, the black round it
 STARS = [(719, 403, 38, 46), (662, 636, 48, 58), (376, 631, 35, 43)]    # centre, half width, half height
