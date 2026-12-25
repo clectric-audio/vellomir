@@ -17,13 +17,16 @@ run() {                                             # run NAME COMMAND...: its o
     if "$@" >"$OUT/$name.log" 2>&1; then echo "ok    $name"; else echo "FAIL  $name"; cat "$OUT/$name.log"; : >>"$OUT/failed"; fi
 }
 licences() {                                        # LICENSING.md: the opt-in parts that are ruled out
-    if grep -Eq '^[[:space:]]*(link[[:space:]]*=[[:space:]]*true|ble_stack[[:space:]]*=[[:space:]]*"own")' app/fm1.toml; then
-        echo 'app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open'
-        return 1
-    fi
+    "$PY" - <<'PY'
+import sys, tomllib
+c = tomllib.load(open("app/fm1.toml", "rb"))
+if c.get("link") or c.get("ble_stack") == "own":
+    sys.exit('app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open')
+PY
 }
 part() {                                            # one of the app's parts on its own: tests/NAME_test.c
-    cc -std=gnu99 -O2 -Wall -Wextra -Wdouble-promotion -Iapp -I$BASE/include -o "$OUT/$1_test" "tests/$1_test.c" -lm
+    cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include \
+        -o "$OUT/$1_test" "tests/$1_test.c" -lm
     mkdir -p "$OUT/$1"
     "$OUT/$1_test" "$OUT/$1"
 }

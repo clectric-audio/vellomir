@@ -29,7 +29,7 @@ typedef struct {
 
 /* (the comments on the right are docs/SETTINGS.md's words: tools/settings_doc.py) */
 static const setting_t SET[NSET] = {
-    [S_ENV] = {0, ENVS - 1, 0, 20, 0, "PLACE"},             /* which environment plays */
+    [S_ENV] = {0, ENVS - 1, 0, 20, 0, "PLACE"},             /* which place plays */
     [S_TEMPO] = {40, 100, 66, 21, 1, "TEMPO"},              /* beats a minute */
     [S_DRIFT] = {0, 100, 40, 22, 1, "DRIFT"},               /* how far it strays by itself before it comes back */
     [S_NOTES] = {0, 100, 45, 16, 1, "NOTES"},               /* how many notes there are, in every layer */
@@ -40,7 +40,7 @@ static const setting_t SET[NSET] = {
     [S_BEAT] = {0, 1, 1, 102, 1, "BEAT"},                   /* the drums */
     [S_BASS] = {0, 1, 1, 103, 1, "BASS"},                   /* the bass */
     [S_PAD] = {0, 1, 1, 104, 1, "PAD"},                     /* the held chords */
-    [S_LOOPS] = {0, 1, 1, 105, 1, "LOOPS"},                 /* the loops that never line up twice */
+    [S_LOOPS] = {0, 1, 1, 105, 1, "LOOPS"},                 /* the loops, each of another length */
     [S_VOICE] = {0, 1, 1, 106, 1, "VOICE"},                 /* the far voice */
     [S_AIR] = {0, 1, 1, 107, 1, "AIR"},                     /* the record's surface, and what is outside */
     [S_BEAT_LEVEL] = {0, 100, 70, 108, 1, "BEAT LEVEL"},    /* how loud the drums are: 70 is as the place has them */
@@ -56,16 +56,16 @@ static const setting_t SET[NSET] = {
     [S_KEEP] = {0, 1, 0, 117, 0, "KEEP"},                   /* the notes you play come round for good, not fading */
     [S_SNAP] = {0, 1, 1, 118, 0, "SNAP"},                   /* the panel's keys play the nearest note that fits */
     [S_MIDI_NOTES] = {0, 1, 1, 25, 0, "MIDI NOTES"},        /* what plays goes out as MIDI notes */
-    [S_MIDI_CLOCK] = {0, 1, 0, 26, 0, "MIDI CLOCK"},        /* its own clock goes out */
+    [S_MIDI_CLOCK] = {0, 1, 0, 26, 0, "MIDI CLOCK"},        /* its own clock goes out, and it follows no other */
     [S_BLE] = {0, 1, 1, 0, 0, "BLUETOOTH"},                 /* Bluetooth MIDI, on an FM-1 */
 };
 
 /* what each environment starts from, where it is not the table's (S_ENV, 0, ends a row) */
 typedef struct { uint8_t s; int8_t v; } env_def_t;
 static const env_def_t ENV_DEF[ENVS][8] = {
-    {{S_TEMPO, 64}, {S_NOTES, 40}, {S_TONE, 40}, {S_SPACE, 60}, {S_WEAR, 35}, {S_SWING, 40}},
-    {{S_TEMPO, 74}, {S_NOTES, 50}, {S_TONE, 50}, {S_SPACE, 50}, {S_WEAR, 25}, {S_SWING, 30}},
-    {{S_TEMPO, 68}, {S_NOTES, 45}, {S_TONE, 45}, {S_SPACE, 65}, {S_WEAR, 50}, {S_SWING, 60}},
+    {{S_TEMPO, 64}, {S_NOTES, 40}, {S_TONE, 50}, {S_SPACE, 60}, {S_WEAR, 35}, {S_SWING, 40}},
+    {{S_TEMPO, 74}, {S_NOTES, 50}, {S_TONE, 55}, {S_SPACE, 50}, {S_WEAR, 25}, {S_SWING, 30}},
+    {{S_TEMPO, 68}, {S_NOTES, 45}, {S_TONE, 50}, {S_SPACE, 65}, {S_WEAR, 50}, {S_SWING, 60}},
 };
 
 /* the settings as the player has them. Only a control, a controller or a file changes them: never the music */

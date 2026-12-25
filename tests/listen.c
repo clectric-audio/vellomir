@@ -8,6 +8,8 @@
  *   listen level FILE.wav FROM TO        how loud it is there
  *   listen differ A.wav B.wav FROM TO D  two recordings of the same music, one with a control used: how far apart they
  *                                        are there; 1 when under D dB
+ *   listen between A.wav B.wav FROM TO D the same between the notes: in each octave the level that a quarter of the
+ *                                        moments stay under (what always sounds and never strikes is heard there)
  *
  * Loudness as ITU-R BS.1770 has it (LUFS, ungated); a colour is ten octave bands' levels. */
 #include <math.h>
@@ -100,6 +102,18 @@ static void colour(const rec_t *r, uint32_t from, uint32_t n, double out[BANDS])
         out[k] = db(p);
     }
 }
+static int up_from(const void *a, const void *b) { return (*(const double *)a > *(const double *)b) - (*(const double *)a < *(const double *)b); }
+static void between(const rec_t *r, uint32_t from, uint32_t n, double out[BANDS])
+{
+    double *p = calloc(n + 1u, sizeof *p);
+    for (int k = 0; k < BANDS; k++) {
+        for (uint32_t i = 0; i < n; i++)
+            p[i] = from + i < r->hops ? r->band[from + i][k] : 0.0;
+        qsort(p, n, sizeof *p, up_from);
+        out[k] = db(p[n / 4u]);
+    }
+    free(p);
+}
 static int bad;
 static void limit(const char *what, double v, double lo, double hi, const char *unit)
 {
@@ -156,17 +170,21 @@ int main(int argc, char **argv)
         printf("%.1f\n", loud(&r, a, b - a));
         return 0;
     }
-    if (argc == 7 && !strcmp(argv[1], "differ")) {
+    if (argc == 7 && (!strcmp(argv[1], "differ") || !strcmp(argv[1], "between"))) {
+        int gaps = *argv[1] == 'b';
         rec_t x = load(argv[2]), y = load(argv[3]);
         uint32_t a = (uint32_t)(atof(argv[4]) * 10.0), n = (uint32_t)(atof(argv[5]) * 10.0) - a;
         double p[BANDS], q[BANDS], d = 0.0;
-        colour(&x, a, n, p), colour(&y, a, n, q);
+        if (gaps)
+            between(&x, a, n, p), between(&y, a, n, q);
+        else
+            colour(&x, a, n, p), colour(&y, a, n, q);
         for (int k = 0; k < BANDS; k++)               /* (a band both hardly have: floored, so it counts little) */
             d = fmax(d, fabs(fmax(p[k], -70.0) - fmax(q[k], -70.0)));
-        d = fmax(d, fabs(loud(&x, a, n) - loud(&y, a, n)));
+        d = gaps ? d : fmax(d, fabs(loud(&x, a, n) - loud(&y, a, n)));
         printf("  %s %-58s %7.2f dB (at least %s)\n", d >= atof(argv[6]) ? "ok  " : "FAIL", argv[3], d, argv[6]);
         return d < atof(argv[6]);
     }
-    fprintf(stderr, "listen calm FILE FROM | level FILE FROM TO | differ A B FROM TO DB\n");
+    fprintf(stderr, "listen calm FILE FROM | level FILE FROM TO | differ or between A B FROM TO DB\n");
     return 2;
 }

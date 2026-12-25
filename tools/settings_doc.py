@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs/SETTINGS.md"
 NOTE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
-# where a setting is on the panel: the name printed there, and the name RemoteFM1 shows
+# where a setting is on the panel, by the names printed there
 WHERE = {
     "S_ENV": "PRESETS", "S_TEMPO": "SELECT", "S_DRIFT": "ALGORITHM", "S_NOTES": "KNOB1", "S_TONE": "KNOB2",
     "S_SPACE": "KNOB3", "S_WEAR": "KNOB4", "S_ROOT": "HOME held + a key", "S_BEAT": "FX", "S_BASS": "SEL", "S_PAD": "ENV",
@@ -55,13 +55,14 @@ def doc():
            "is ever on the FM-1's screen: RemoteFM1 prints the short ones round it, and a screen reader says them.", "",
            "A controller's 0 to 127 covers the setting's whole range, on any MIDI channel. Program changes 0 to "
            f"{len(envdef) - 1} choose the place.", "",
+           'Where the table says "held + KNOB1", KNOB2, KNOB3 and KNOB4 do the same.', "",
            "| | Name | What it does | On the FM-1 | Range | Starts at | Controller |", "| --: | --- | --- | --- | --- | --- | --: |"]
     for n, (k, s) in enumerate(sets.items(), 1):
         start = [value(k, s, e.get(k, s["d"])) for e in envdef] if s["own"] else [value(k, s, s["d"])]
         start = start[0] if len(set(start)) == 1 else ", ".join(start)
         rng = f"{value(k, s, s['lo'])} to {value(k, s, s['hi'])}" if (s["lo"], s["hi"]) != (0, 1) else "off, on"
-        out.append(f"| {n} | {s['name']} | {s['what'][0].upper() + s['what'][1:]}{'' if s['own'] else ' \\*'} | {WHERE.get(k, 'MIDI only')} | {rng} | "
-                   f"{start} | {s['cc'] or ''} |")
+        what = s["what"][0].upper() + s["what"][1:] + ("" if s["own"] else " \\*")
+        out.append(f"| {n} | {s['name']} | {what} | {WHERE.get(k, 'MIDI only')} | {rng} | {start} | {s['cc'] or 'none'} |")
     out += ["", "Each place keeps its own, except the settings marked \\*, which are the same everywhere. Where a place starts",
             "differently from the others, the three values are those of places 1, 2 and 3.", ""]
     return "\n".join(out)

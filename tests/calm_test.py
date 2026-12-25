@@ -6,8 +6,8 @@ answers at once.
     python3 tests/calm_test.py HOST_SIMULATOR LISTEN OUT_DIR [MINUTES]
 
 Each place is left alone for MINUTES (4) and listened to (tests/listen.c calm: its limits). Then the same music is played
-twice, once with one control used, and what comes right after is compared (listen differ). The simulator plays the same
-music each time, so the difference is the control's."""
+twice, once with one control used, and what comes right after is compared (listen differ; for the air, which never strikes,
+between the notes: listen between). The simulator plays the same music each time, so the difference is the control's."""
 import os
 import subprocess
 import sys
@@ -47,7 +47,7 @@ def used(case):
     place, what, before, use, frm, to, least = case
     a = LEFT[place, *before].result()
     b = play(f"p{place + 1}-{what.lower().replace(' ', '-')}", place, before, use, to + 0.5)
-    code, text = listen("differ", a, b, frm, to, least)
+    code, text = listen("between" if what.startswith("AIR") else "differ", a, b, frm, to, least)
     return code, text.replace(b, f"place {place + 1}, {what}, {frm} to {to} s after")
 
 
@@ -57,8 +57,8 @@ def cases():
                                      ("TEMPO", 0.4, 6, 1.5), ("DRIFT", 2, 14, 0.5)):
             yield place, f"{knob} down", [], [f"spin {KNOB[knob]} -100"], frm, to, least
             yield place, f"{knob} up", [], [f"spin {KNOB[knob]} 100"], frm, to, least
-        for button, name, to, least in (("FX", "BEAT", 4, 2), ("SEL", "BASS", 4, 3), ("ENV", "PAD", 3, 2), ("LFO", "LOOPS", 4, 1.5),
-                                        ("EDIT", "VOICE", 5, 0.7), ("GLO", "AIR", 2, 3)):
+        for button, name, to, least in (("FX", "BEAT", 4, 2), ("SEL", "BASS", 6, 3), ("ENV", "PAD", 3, 2), ("LFO", "LOOPS", 4, 1.5),
+                                        ("EDIT", "VOICE", 5, 0.7), ("GLO", "AIR", 2, 6)):
             yield place, f"{name} on", [f"tap {button}"], [f"tap {button}"], 0.8, to, least
             yield place, f"{name} off", [], [f"tap {button}"], 1.5, to + 3, least if name != "VOICE" else 0
         yield place, "a key", [], ["key 9 down 100"], 0.1, 0.9, 2
