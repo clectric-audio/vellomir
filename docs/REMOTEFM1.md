@@ -1,10 +1,11 @@
 # RemoteFM1
 
-vellomir is to support what RemoteFM1 offers and to be listed in its "Get firmware" directory. This is the plan. Only
-the directory card (`RemoteFM1Metadata.json`) is made so far. Checked on 2026-12-25 against RemoteFM1IOS `bb83b0a`,
+vellomir is to support what RemoteFM1 offers and to be listed in its "Get firmware" directory. This is the plan. So
+far the `.rfm1` builds and is tested, and the directory card (`RemoteFM1Metadata.json`) is made. Checked on 2026-12-25 against RemoteFM1IOS `bb83b0a`,
 FM1VST `b76c291`, RemoteFM1FW `88e9a9e` and fm1-base `6701f09`, by reading their documents and source.
 
 RemoteFM1 runs an `.rfm1` file, which fm1-base builds from the same app: `fm1-base/tools/build.py app --rfm1`.
+`app/tests/remote_test.mjs` drives it as RemoteFM1 does: notes in and out, clock in, a saved setting, the screen.
 
 ## What it offers, and what the app has to do
 

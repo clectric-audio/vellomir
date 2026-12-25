@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# Builds vellomir's host simulator and browser emulator and tests both. The emulator needs Emscripten (emcc) and node:
-# without them it is skipped, and the last line says so.
+# Builds vellomir's host simulator, browser emulator and .rfm1 (the file RemoteFM1 runs) and tests them. The last two
+# need Emscripten (emcc) and node: without them they are skipped, and the last line says so.
 set -e
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
@@ -32,9 +32,13 @@ rm -f $OUT/failed
 if command -v emcc >/dev/null && command -v node >/dev/null; then
     run emulator-build "$PY" $BASE/tools/build.py app --web
     run emulator node $BASE/tests/emu_test.mjs app/build/emu
+    rm -f app/build/rfm1/*.rfm1                     # (its name has the commit in it)
+    run rfm1-build "$PY" $BASE/tools/build.py app --rfm1
+    run rfm1 node $BASE/tests/rfm1_test.mjs app/build/rfm1/*.rfm1
+    run remote node app/tests/remote_test.mjs app/build/rfm1/*.rfm1
     skipped=
 else
-    skipped=" (the browser emulator SKIPPED: no emcc or no node)"
+    skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"
 fi
 wait
 [ ! -f $OUT/failed ] || bad=1

@@ -20,15 +20,16 @@ template, played from the keys. There is no package to install on an FM-1 yet.
 ## Build and test
 
     git clone --recursive https://github.com/clectric-audio/vellomir
-    tests/run_tests.sh                          # builds the simulator and the emulator, and tests both
+    tests/run_tests.sh                          # builds the simulator, the emulator and the .rfm1, and tests them
 
 Or one at a time:
 
     python3 fm1-base/tools/build.py app --host  # the simulator: app/build/host/vellomir_host SCRIPT OUT_DIR
     python3 fm1-base/tools/build.py app --web   # the browser emulator: app/build/emu/
+    python3 fm1-base/tools/build.py app --rfm1  # the file RemoteFM1 runs: app/build/rfm1/
     python3 -m http.server -d app/build         # then open http://localhost:8000/emu/
 
-This needs a C compiler and Python 3.11 or later with Pillow. The emulator also needs Node and
+This needs a C compiler and Python 3.11 or later with Pillow. The last two also need Node and
 [Emscripten](https://github.com/emscripten-core/emsdk) (6.0.10 is the version used here).
 
 ## What is where
