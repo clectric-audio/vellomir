@@ -35,7 +35,7 @@ KNOBS = [(COL[0], ROW[0], 45), (COL[1], ROW[0], -45), (COL[0], ROW[1], 78), (COL
                                                 # pointer points (degrees; the fourth's is behind the bolt)
 BOLT = [(433.0, 574.2), (578.6, 352.1), (685.9, 351.2), (593.5, 474.4), (718.6, 453.8), (469.4, 774.9), (570.2, 554.6)]
 BOLT_GROW, BOLT_RIM, BOLT_GAP = 5, 17, 19       # grown by, its facets' width, the black round it
-STARS = [(719, 403, 38, 46), (662, 636, 48, 58), (376, 631, 35, 43)]    # centre, half width, half height
+STARS = [(741, 377, 38, 46), (662, 636, 48, 58), (376, 631, 35, 43)]    # centre, half width, half height
 WAIST = 0.235                                   # how thick a star's middle is
 
 
