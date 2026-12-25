@@ -38,7 +38,8 @@ static bq_t high(void)
     double k = tan(M_PI * 38.13547087602444 / FS), q = 0.5003270373238773, a = 1.0 + k / q + k * k;
     return (bq_t){1.0, -2.0, 1.0, 2.0 * (k * k - 1.0) / a, (1.0 - k / q + k * k) / a, 0, 0, 0, 0};
 }
-static bq_t octave(double hz)                         /* a band an octave wide, 0 dB in its middle */
+static bq_t octave(double hz)                         /* a band an octave wide, 0 dB in its middle: three in a row, so
+                                                       * that a loud bass is not heard in the bands above it */
 {
     double w = 2.0 * M_PI * hz / FS, al = sin(w) * sinh(log(2.0) / 2.0 * w / sin(w)), a = 1.0 + al;
     return (bq_t){al / a, 0.0, -al / a, -2.0 * cos(w) / a, (1.0 - al) / a, 0, 0, 0, 0};
@@ -65,15 +66,15 @@ static rec_t load(const char *path)
     r.loud = calloc(r.hops + 1u, sizeof *r.loud);
     r.band = calloc(r.hops + 1u, sizeof *r.band);
     for (int c = 0; c < 2; c++) {
-        bq_t s = shelf(), h1 = high(), b[BANDS];
+        bq_t s = shelf(), h1 = high(), b[BANDS][3];
         double p1 = 0.0, p2 = 0.0;
         for (int k = 0; k < BANDS; k++)
-            b[k] = octave(31.25 * (double)(1 << k) > 14000.0 ? 14000.0 : 31.25 * (double)(1 << k));
+            b[k][0] = b[k][1] = b[k][2] = octave(fmin(31.25 * (double)(1 << k), 14000.0));
         for (uint32_t i = 0; i < r.hops * HOP; i++) {
             double x = r.pcm[2u * i + (uint32_t)c] / 32768.0, y = run(&h1, run(&s, x)), j = fabs(x - 2.0 * p1 + p2);
             r.loud[i / HOP] += y * y / HOP;
             for (int k = 0; k < BANDS; k++)
-                y = run(&b[k], x), r.band[i / HOP][k] += y * y / HOP;
+                y = run(&b[k][2], run(&b[k][1], run(&b[k][0], x))), r.band[i / HOP][k] += y * y / HOP;
             r.dc[c] += x / (r.hops * (double)HOP);
             r.peak = fmax(r.peak, fabs(x));
             if (i > 2u)

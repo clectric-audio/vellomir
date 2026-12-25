@@ -197,9 +197,9 @@ expect set.1 1
 midi C0 40 00
 wait 50
 expect set.1 1
-# transport from a computer
+# transport from a computer (a start with no clock after it: by itself, after a moment)
 midi FA 00 00
-wait 50
+wait 400
 expect playing 1
 midi FC 00 00
 wait 50
@@ -212,7 +212,7 @@ expect prs >40
 key 9 up
 wait 100
 expect_out USB 90 3E 64
-expect_out USB 80 3E 00
+expect_out USB 80 3E 40
 # what a screen reader hears
 listen
 wait 100
