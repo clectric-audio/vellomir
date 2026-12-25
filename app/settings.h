@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 clectric.audio */
+/* Every setting vellomir has, in one table: docs/SETTINGS.md is the same list in words. A setting's number (its place
+ * here, counted from 1) and its MIDI controller never change and are never used again; new ones go at the end; 80 at
+ * most (what a host app shows). The environments have numbers only, for now. */
+#pragma once
+#include <stdint.h>
+
+enum { ENVS = 3 };                       /* the environments */
+/* the layers, in the order of their buttons (FX SEL ENV LFO EDIT GLO) */
+enum { L_BEAT, L_BASS, L_PAD, L_LOOPS, L_VOICE, L_AIR, NLAYERS };
+
+enum {
+    S_ENV,                                                                             /* 1 */
+    S_TEMPO, S_DRIFT, S_NOTES, S_TONE, S_SPACE, S_WEAR, S_ROOT,                     /* 2..8 */
+    S_BEAT, S_BASS, S_PAD, S_LOOPS, S_VOICE, S_AIR,                                    /* 9..14 */
+    S_BEAT_LEVEL, S_BASS_LEVEL, S_PAD_LEVEL, S_LOOPS_LEVEL, S_VOICE_LEVEL, S_AIR_LEVEL,   /* 15..20 */
+    S_SWING, S_KEYS_LEVEL, S_OCTAVE, S_PULSE, S_KEEP, S_SNAP, S_MIDI_NOTES, S_MIDI_CLOCK, S_BLE,   /* 21..29 */
+    NSET
+};
+_Static_assert(NSET <= 80, "80 settings at most");
+
+typedef struct {
+    int8_t lo, hi, def;                  /* def: where it starts, unless ENV_DEF says another */
+    uint8_t cc;                          /* its MIDI controller, 0 none: 0..127 over lo..hi */
+    uint8_t own;                         /* 1: each environment keeps its own, as you left it there */
+    const char *name;                    /* for a screen reader and a computer: never on the screen */
+} setting_t;
+
+static const setting_t SET[NSET] = {
+    [S_ENV] = {0, ENVS - 1, 0, 20, 0, "PLACE"},
+    [S_TEMPO] = {40, 100, 66, 21, 1, "TEMPO"},             /* beats a minute */
+    [S_DRIFT] = {0, 100, 40, 22, 1, "DRIFT"},              /* how far it strays by itself, and comes back */
+    [S_NOTES] = {0, 100, 45, 16, 1, "NOTES"},              /* few .. many */
+    [S_TONE] = {0, 100, 45, 17, 1, "TONE"},                /* dark .. light */
+    [S_SPACE] = {0, 100, 50, 18, 1, "SPACE"},              /* near .. far */
+    [S_WEAR] = {0, 100, 35, 19, 1, "WEAR"},                /* new .. worn */
+    [S_ROOT] = {0, 11, 2, 23, 0, "ROOT"},                  /* semitones above C: the same in every environment */
+    [S_BEAT] = {0, 1, 1, 102, 1, "BEAT"},                  /* the layers, on or off */
+    [S_BASS] = {0, 1, 1, 103, 1, "BASS"},
+    [S_PAD] = {0, 1, 1, 104, 1, "PAD"},
+    [S_LOOPS] = {0, 1, 1, 105, 1, "LOOPS"},
+    [S_VOICE] = {0, 1, 1, 106, 1, "VOICE"},
+    [S_AIR] = {0, 1, 1, 107, 1, "AIR"},
+    [S_BEAT_LEVEL] = {0, 100, 70, 108, 1, "BEAT LEVEL"},   /* 70: as the environment has it */
+    [S_BASS_LEVEL] = {0, 100, 70, 109, 1, "BASS LEVEL"},
+    [S_PAD_LEVEL] = {0, 100, 70, 110, 1, "PAD LEVEL"},
+    [S_LOOPS_LEVEL] = {0, 100, 70, 111, 1, "LOOPS LEVEL"},
+    [S_VOICE_LEVEL] = {0, 100, 70, 112, 1, "VOICE LEVEL"},
+    [S_AIR_LEVEL] = {0, 100, 70, 113, 1, "AIR LEVEL"},
+    [S_SWING] = {0, 100, 40, 24, 1, "SWING"},              /* straight .. triplets */
+    [S_KEYS_LEVEL] = {0, 100, 70, 114, 0, "KEYS LEVEL"},
+    [S_OCTAVE] = {-2, 2, 0, 115, 0, "OCTAVE"},
+    [S_PULSE] = {0, 1, 0, 116, 0, "PULSE"},                /* held keys repeat in time */
+    [S_KEEP] = {0, 1, 0, 117, 0, "KEEP"},                  /* the notes you play no longer fade as they come round */
+    [S_SNAP] = {0, 1, 1, 118, 0, "SNAP"},                  /* the panel's keys play the nearest note that fits */
+    [S_MIDI_NOTES] = {0, 1, 1, 25, 0, "MIDI NOTES"},       /* what it plays goes out */
+    [S_MIDI_CLOCK] = {0, 1, 0, 26, 0, "MIDI CLOCK"},       /* its own clock goes out */
+    [S_BLE] = {0, 1, 1, 0, 0, "BLUETOOTH"},
+};
+
+/* what each environment starts from, where it is not the table's (S_ENV, 0, ends a row) */
+typedef struct { uint8_t s; int8_t v; } env_def_t;
+static const env_def_t ENV_DEF[ENVS][8] = {
+    {{S_TEMPO, 64}, {S_NOTES, 40}, {S_TONE, 40}, {S_SPACE, 60}, {S_WEAR, 35}, {S_SWING, 40}},
+    {{S_TEMPO, 74}, {S_NOTES, 50}, {S_TONE, 50}, {S_SPACE, 50}, {S_WEAR, 25}, {S_SWING, 30}},
+    {{S_TEMPO, 68}, {S_NOTES, 45}, {S_TONE, 45}, {S_SPACE, 65}, {S_WEAR, 50}, {S_SWING, 60}},
+};
+
+/* the settings as the player has them. Only a control, a controller or a file changes them: never the music */
+static int8_t set_v[ENVS][NSET];         /* row 0 for the ones the instrument has once */
+
+static inline int8_t *set_at(uint32_t s) { return &set_v[SET[s].own ? set_v[0][S_ENV] : 0][s]; }
+static inline int32_t set_get(uint32_t s) { return *set_at(s); }
+static inline float set_frac(uint32_t s)      /* 0..1 over its range */
+{
+    return (float)(set_get(s) - SET[s].lo) / (float)(SET[s].hi - SET[s].lo);
+}

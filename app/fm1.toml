@@ -1,8 +1,8 @@
 # vellomir's build settings (fm1-base/tools/build.py)
-name = "VELLOMIR"              # APP_NAME is in app.h; this names the build's files
+name = "vellomir"              # APP_NAME is in app.h; this names the build's files
 id_prefix = "FM-1_73"          # package identity (each firmware its own): dev FM-1_7300, releases FM-1_73XXYYZZ
 usb_manufacturer = "clectric.audio"   # the maker: always written like this, all lower case
-usb_product = "VELLOMIR FM-1"
+usb_product = "vellomir FM-1"
 o2 = []                        # separate units compiled at -O2 (an app's DSP)
 words = "words.tsv"
 ble = true                     # Bluetooth MIDI (--no-ble builds without it)

@@ -1,121 +1,93 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal
  * Copyright (C) 2026 clectric.audio */
-/* The app. The screen is one plain moving shape: never a word, a letter or a number (README.md, Design rules), so
- * what a control does is said to a screen reader (announce.c, over USB) and shown by the buttons' lights only. The
- * rest is still fm1-base's template: the keys play a voice and go out over USB-MIDI (MIDI in plays it too), OCT- /
- * OCT+ set the octave, PRESET the wave, MASTER the volume, SAVE stores the settings; the keys are played with velocity
- * and pressure (lib/touch.h). Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and
- * announce.c are in scope. */
+/* vellomir: the keys, the knobs, the buttons and their lights, MIDI in, saving, and what a screen reader hears. The
+ * music, the sound and the screen are in files of their own (vellomir.h). It started from fm1-base's template. Part of
+ * the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope.
+ *
+ * The rule for all of it (docs/DESIGN.md): what the player does is heard at once and stays as they set it; left alone,
+ * nothing here calls for attention. Never a word, a letter or a number on the screen. */
 #include "fastmath.h"
+#include "vellomir.h"
+#include "beat.c"
+#include "sound.c"
+#include "music.c"
+#include "scene.c"
 
-#define SET_MAGIC 0x564C4D31u            /* "VLM1": the settings record; another magic loads defaults */
-typedef struct {
-    uint32_t magic;
-    int8_t octave;                       /* -2 .. +2 */
-    uint8_t wave;                        /* 0 sine, 1 triangle */
-    uint8_t ble_off;                     /* Bluetooth switched off (REC held); 0, the default: on */
-    uint8_t rsv[1];
-} settings_t;
-static settings_t set;
+/* --------------------------------------------------------------- settings --- */
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 
-static const char *const WAVE_NAME[] = {"SINE", "TRIANGLE"};
+static int8_t env_start(uint32_t env, uint32_t s)      /* what setting s starts from in this environment */
+{
+    for (uint32_t i = 0; i < 8u && ENV_DEF[env][i].s; i++)
+        if (ENV_DEF[env][i].s == s)
+            return ENV_DEF[env][i].v;
+    return SET[s].def;
+}
+static void settings_defaults(void)
+{
+    for (uint32_t e = 0; e < ENVS; e++)
+        for (uint32_t s = 0; s < NSET; s++)
+            set_v[e][s] = env_start(e, s);
+}
+
+/* the saved object: this head, envs x sets settings, then the music's own bytes (mus_store). A later version has more
+ * settings (at the end) and more environments, and reads an older one's; what is missing starts as new */
+#define SAVE_MAGIC 0x324D4C56u           /* "VLM2" */
+#define SAVE_MUS 512u
+typedef struct {
+    uint32_t magic;
+    uint8_t sets, envs, rsv[2];
+    int8_t v[ENVS * NSET + SAVE_MUS];
+} save_t;
+static save_t sav PLAT_POOL;
+
+static int save(void)                    /* 0 = saved */
+{
+    uint32_t n = ENVS * NSET;
+    sav.magic = SAVE_MAGIC;
+    sav.sets = NSET;
+    sav.envs = ENVS;
+    sav.rsv[0] = sav.rsv[1] = 0;
+    memcpy(sav.v, set_v, n);
+    n += mus_store((uint8_t *)sav.v + n, SAVE_MUS);
+    return plat_store_save(OBJ_SETTINGS, &sav, (uint32_t)(sav.v - (int8_t *)&sav) + n);
+}
+static void load(void)                   /* what was saved, or the defaults when there is nothing or it is wrong */
+{
+    int got = plat_store_load(OBJ_SETTINGS, &sav, sizeof sav);
+    uint32_t n = got < 8 ? 0u : (uint32_t)got - 8u, e, s, v = (uint32_t)sav.sets * sav.envs;
+    settings_defaults();
+    if (got < 8 || sav.magic != SAVE_MAGIC || !v || v > n) {
+        mus_restore(0, 0);
+        return;
+    }
+    for (e = 0; e < sav.envs && e < ENVS; e++)
+        for (s = 0; s < sav.sets && s < NSET; s++) {
+            int8_t x = sav.v[e * sav.sets + s];
+            if (x >= SET[s].lo && x <= SET[s].hi)
+                set_v[e][s] = x;
+        }
+    mus_restore((const uint8_t *)sav.v + v, n - v);
+}
+
+/* --------------------------------------------------------------------- UI --- */
 /* the controls by their names in plat.h, in its order, for a screen reader */
 static const char *const BTN_NAME[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ",
                                          "PLAY", "REC", "OCT-", "OCT+"};
-static const char *const ENC_NAME[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
-
-/* ------------------------------------------------------------------ voice --- */
-/* one voice, the last note wins; the main loop and MIDI in set it, the audio interrupt plays it */
-static volatile int32_t voice_note = -1;     /* MIDI note, -1 = released */
-static volatile float voice_vel = 1.0f;      /* the note's velocity, 0..1 */
-static float voice_phase, voice_level, gain_now;   /* gain_now glides to MASTER: no step at a block's edge */
-
-static void note_on(int32_t note, uint32_t vel)
-{
-    voice_vel = (float)vel / 127.0f;
-    voice_note = note;
-}
-static void note_off(int32_t note)
-{
-    if (voice_note == note)
-        voice_note = -1;
-}
-
-static volatile uint32_t midi_last, midi_last_port, midi_count;   /* the last message in (spoken), and how many */
-static void midi_in(void)                    /* audio interrupt: the packets that came in */
-{
-    uint32_t pkt;
-    int port;
-    while (plat_midi_in(&pkt, &port)) {
-        uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24;
-        if (st != 0xF8u && st != 0xFEu) {    /* (clock and active sensing would hide the rest) */
-            midi_last = pkt;
-            midi_last_port = (uint32_t)port;
-            midi_count++;
-        }
-        if ((st & 0xF0u) == 0x90u && d2)
-            note_on((int32_t)d1, d2);
-        else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u)
-            note_off((int32_t)d1);
-    }
-}
-
-void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
-{
-    uint32_t i;
-    int32_t note = voice_note;
-    float target = note >= 0 ? 0.25f * voice_vel : 0.0f;
-    float inc = note >= 0 ? 440.0f * fm_exp2f((float)(note - 69) / 12.0f) / 44100.0f : 0.0f;
-    float gain = (float)master_q12 / 4096.0f * 8300000.0f;   /* MASTER, read once a block */
-    midi_in();
-    for (i = 0; i < n; i++) {
-        float s;
-        voice_level += (target - voice_level) * 0.002f;          /* ~10 ms attack and release */
-        gain_now += (gain - gain_now) * 0.004f;                  /* ~5 ms: turning MASTER does not click */
-        voice_phase += inc;
-        if (voice_phase >= 1.0f)
-            voice_phase -= 1.0f;
-        s = set.wave ? 4.0f * fm_fabsf(voice_phase - 0.5f) - 1.0f : fm_sinf(voice_phase * 6.2831853f);
-        s *= voice_level * gain_now;
-        lr[2 * i] = (int32_t)s;
-        lr[2 * i + 1] = (int32_t)s;
-    }
-}
-
-void app_panic(void)
-{
-    voice_note = -1;
-    voice_level = 0.0f;
-}
-
-/* --------------------------------------------------------------- settings --- */
-static void settings_defaults(void)
-{
-    set.magic = SET_MAGIC;
-    set.octave = 0;
-    set.wave = 0;
-    set.ble_off = 0;
-}
-
-static void settings_load(void)          /* the saved settings, or the defaults when there are none or they are wrong */
-{
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
-        || set.octave < -2 || set.octave > 2 || set.wave > 1u || set.ble_off > 1u)
-        settings_defaults();
-}
-
-void app_init(void) { settings_load(); }
-
-/* --------------------------------------------------------------------- UI --- */
+static const char *const NOTE_NAME[12] = {"C", "C SHARP", "D", "E FLAT", "E", "F", "F SHARP", "G", "A FLAT", "A",
+                                          "B FLAT", "B"};
 static struct {
     uint32_t keys, btn;                  /* held at the last input */
-    uint8_t vel[NKEYS], prs[NKEYS];      /* each key's last velocity, and its pressure while held */
-    int32_t last_key;                    /* the key pressed last */
-    uint8_t looking;                     /* Bluetooth MIDI devices: REC pressed, the scan's list up (lib/btdev) */
-    uint32_t rec_t;                      /* REC went down (0: not held, or its hold already acted) */
-    int32_t turns[NE];                   /* detents since boot, per encoder */
+    uint8_t note[NKEYS];                 /* the note each held key plays, 0 none */
+    uint8_t prs[NKEYS];                  /* its pressure */
+    uint8_t used;                        /* the button held has done something with a knob or a key: letting go does nothing */
+    uint8_t looking;                     /* Bluetooth MIDI devices: the scan's list is up (lib/btdev) */
+    uint32_t t_near;                     /* when the player last did something */
+    uint32_t t_rec;                      /* REC went down (0: not held, or its hold has acted) */
+    uint32_t volume;                     /* MASTER as last seen */
+    uint32_t loops[LOOPS_MAX], kept;     /* their hits as last seen, for the keys' lights */
+    uint32_t t_glim[NKEYS];              /* a key glimmers until then */
 } ui;
 
 static void text_cat(char *d, const char *s)
@@ -126,7 +98,6 @@ static void text_cat(char *d, const char *s)
         *d++ = *s++;
     *d = 0;
 }
-
 static void int_text(int32_t v, char *b)     /* signed, no padding */
 {
     char t[12];
@@ -160,71 +131,114 @@ void app_say(const char *a, const char *b)
     ann_say(t, 0, ANN_NOW);
 }
 
-static void octave_text(char *t)
+static void set_text(uint32_t s, char *t)    /* a setting's value in words */
 {
-    t[0] = set.octave < 0 ? '-' : '+';
-    t[1] = (char)('0' + (set.octave < 0 ? -set.octave : set.octave));
-    t[2] = 0;
+    int32_t v = set_get(s);
+    t[0] = 0;
+    if (s == S_ROOT)
+        text_cat(t, NOTE_NAME[v]);
+    else if (SET[s].lo == 0 && SET[s].hi == 1)
+        text_cat(t, v ? "ON" : "OFF");
+    else
+        int_text(s == S_ENV ? v + 1 : v, t);
 }
 
-/* a screen reader that has just started listening (or asks) hears the settings */
+/* a screen reader that has just started listening (or asks) hears where things stand */
 static void speak(void)
 {
-    char t[96], o[4];
+    static const uint8_t SAY[] = {S_TEMPO, S_DRIFT, S_NOTES, S_TONE, S_SPACE, S_WEAR};
+    char t[120], v[12];
     if (ann_on() && ann_where()) {
-        octave_text(o);
         t[0] = 0;
-        text_cat(t, APP_NAME ". OCTAVE ");
-        text_cat(t, o);
-        text_cat(t, ". WAVE ");
-        text_cat(t, WAVE_NAME[set.wave]);
-        if (midi_count) {                    /* the last MIDI message in */
-            static const char *const PORT[NPORTS] = {"USB", "BLE", "TRS"};
-            static const char HEX[] = "0123456789ABCDEF";
-            uint32_t m = midi_last, b;
-            char h[10];
-            for (b = 0; b < 3u; b++) {
-                uint32_t v = (m >> (8u + 8u * b)) & 0xFFu;
-                h[3 * b] = HEX[v >> 4];
-                h[3 * b + 1] = HEX[v & 15u];
-                h[3 * b + 2] = b < 2u ? ' ' : 0;
-            }
-            text_cat(t, ". MIDI IN ");
-            text_cat(t, midi_last_port < NPORTS ? PORT[midi_last_port] : "");
+        text_cat(t, APP_NAME);
+        text_cat(t, mus_view.playing ? ". PLAYING. PLACE " : ". STOPPED. PLACE ");
+        set_text(S_ENV, v);
+        text_cat(t, v);
+        for (uint32_t i = 0; i < sizeof SAY; i++) {
+            text_cat(t, ". ");
+            text_cat(t, SET[SAY[i]].name);
             text_cat(t, " ");
-            text_cat(t, h);
+            set_text(SAY[i], v);
+            text_cat(t, v);
         }
         ann_say(t, 0, ANN_NOW);
     }
     ann_tick(plat_ms());
 }
 
-static void octave_step(int32_t d)
+static void touched(void) { ui.t_near = plat_ms() | 1u; }    /* the player is at it */
+
+/* how near the player is: 1 for some seconds after they did something, then slowly to 0 */
+#define NEAR_MS 6000u
+#define LEAVE_MS 24000u
+static float nearness(void)
 {
-    int32_t o = clamp(set.octave + d, -2, 2);
-    char t[4];
-    if (o == set.octave)
-        return;
-    voice_note = -1;                         /* a key held across the change would not find its note off */
-    set.octave = (int8_t)o;
-    set_dirty = 1;
-    octave_text(t);
-    app_say("OCTAVE", t);
+    uint32_t t = plat_ms() - ui.t_near;
+    if (!ui.t_near || t >= NEAR_MS + LEAVE_MS)
+        return 0.0f;
+    return t <= NEAR_MS ? 1.0f : 1.0f - (float)(t - NEAR_MS) / (float)LEAVE_MS;
 }
 
-int vellomir_ble_off(void) { return set.ble_off; }
-
-/* REC held a second: Bluetooth off or on (kept with the settings, so it stays so at the next power-on) */
-static void ble_toggle(void)
+/* the settings to the sound (the music reads them itself) */
+static void apply(void)
 {
-    set.ble_off = (uint8_t)!set.ble_off;
-    set_dirty = 1;
-    plat_ble_enable(!set.ble_off);
-    app_say("BLUETOOTH", set.ble_off ? "OFF" : "ON");
+    snd.env = (uint32_t)set_get(S_ENV);
+    snd.tone = set_frac(S_TONE);
+    snd.space = set_frac(S_SPACE);
+    snd.wear = set_frac(S_WEAR);
+    for (uint32_t i = 0; i < NLAYERS; i++)
+        snd.level[i] = set_get(S_BEAT + i) ? set_frac(S_BEAT_LEVEL + i) : 0.0f;
+    snd.keys = set_frac(S_KEYS_LEVEL);
+    snd.near = nearness();
 }
 
-/* REC: a Bluetooth MIDI device (FM1B_BLE_CENTRAL, lib/btdev): look for devices, then connect to the one ALGORITHM
- * picks, then let it go */
+/* a setting changed by the player's hand, by a controller or by a computer: heard at once, shown as a shape, said */
+static void change(uint32_t s, int32_t v)
+{
+    char t[12];
+    v = clamp(v, SET[s].lo, SET[s].hi);
+    touched();
+    if (v != set_get(s)) {
+        *set_at(s) = (int8_t)v;
+        set_dirty = 1;
+        if (s == S_BLE)
+            plat_ble_enable(v);
+        apply();
+        set_text(s, t);
+        app_say(SET[s].name, t);
+    }
+    scn_show(s, set_frac(s));                /* (at its end too: the knob was turned, and that is as far as it goes) */
+}
+
+static uint32_t seed_now(void)               /* another one each time */
+{
+    static uint32_t n;
+    uint32_t x = plat_ms() * 2654435761u + ++n * 40503u + ui.keys;
+    x ^= x >> 15;
+    x *= 0x2C1B3C6Du;
+    return x ^ x >> 12;
+}
+
+/* HOME: this environment as it starts, in one press, wherever it has been taken, its first loops too. The root stays,
+ * and what is not the environment's own */
+static void home(void)
+{
+    uint32_t e = (uint32_t)set_get(S_ENV);
+    for (uint32_t s = 0; s < NSET; s++)
+        if (SET[s].own)
+            set_v[e][s] = env_start(e, s);
+    set_dirty = 1;
+    touched();
+    apply();
+    mus_home();
+    scn_show(SHOW_HOME, 1.0f);
+    app_say("HOME", "");
+}
+
+int vellomir_ble_off(void) { return !set_get(S_BLE); }
+
+/* HOME and REC: a Bluetooth MIDI device (FM1B_BLE_CENTRAL, lib/btdev): look for devices, then connect to the one
+ * ALGORITHM picks, then let it go */
 static void ble_device_say(void)
 {
     char name[21];
@@ -236,6 +250,11 @@ static void ble_device_say(void)
 static void ble_device_button(void)
 {
     int ev;
+    if (!FM1B_BLE_CENTRAL || !set_get(S_BLE)) {
+        app_say("BLUETOOTH", "OFF");
+        return;
+    }
+    scn_show(SHOW_LOOKING, 1.0f);
     if (!btdev_busy() && !ui.looking) {
         ui.looking = 1;
         app_say("BLE", "SCANNING");
@@ -246,143 +265,378 @@ static void ble_device_button(void)
     app_say(ev == BTDEV_CONNECTING ? btdev_word(ev) : "BLE", ev == BTDEV_CONNECTING ? btdev_name() : btdev_word(ev));
 }
 
+static void key_up(uint32_t k)
+{
+    if (!ui.note[k])
+        return;
+    mus_key(ui.note[k], 0.0f, 0);
+    ui.note[k] = 0;
+    ui.prs[k] = 0;
+}
+static void key_down(uint32_t k)
+{
+    int32_t note = 53 + (int32_t)k + 12 * set_get(S_OCTAVE);      /* key 0 is F3 (MIDI 53) */
+    uint32_t v = touch_vel(k);
+    touched();
+    if (ui.btn >> B_HOME & 1u) {             /* HOME held: the root */
+        ui.used = 1;
+        change(S_ROOT, (5 + (int32_t)k) % 12);
+        return;
+    }
+    if (set_get(S_SNAP))
+        note = mus_snap(note);
+    key_up(k);
+    ui.note[k] = (uint8_t)note;
+    mus_key(note, (float)v / 127.0f, 1);
+}
+
+static void button_down(uint32_t k)
+{
+    touched();
+    if (k <= B_GLO) {                        /* a layer: on or off (a knob turned meanwhile sets its level instead) */
+        ui.used = 0;
+        change(S_BEAT + k, !set_get(S_BEAT + k));
+    } else if (k == B_HOME) {
+        ui.used = 0;                         /* (on release: held, a key gives the root) */
+    } else if (k == B_SAVE) {
+        int ok = save() == 0;
+        if (ok)
+            set_dirty = 0;
+        scn_show(ok ? SHOW_SAVED : SHOW_SAVE_FAILED, 1.0f);
+        app_say(ok ? "SAVED" : "SAVE", ok ? "" : "FAILED");
+    } else if (k == B_ARP) {
+        ui.used = 0;
+        change(S_PULSE, !set_get(S_PULSE));
+    } else if (k == B_SEQ) {
+        mus_new(seed_now());
+        set_dirty = 1;
+        scn_show(SHOW_NEW, 1.0f);
+        app_say("NEW", "");
+    } else if (k == B_PLAY) {
+        int on = !mus_view.playing;
+        mus_play(on);
+        scn_show(SHOW_PLAY, on ? 1.0f : 0.0f);
+        app_say(on ? "PLAY" : "STOP", "");
+    } else if (k == B_REC) {
+        ui.t_rec = plat_ms() | 1u;           /* on release (held a second: Bluetooth) */
+        if (ui.btn >> B_HOME & 1u) {
+            ui.used = 1;
+            ui.t_rec = 0;
+            ble_device_button();
+        }
+    } else if (k == B_OCTDN) {
+        change(S_OCTAVE, set_get(S_OCTAVE) - 1);
+    } else if (k == B_OCTUP) {
+        change(S_OCTAVE, set_get(S_OCTAVE) + 1);
+    } else {
+        app_say("BUTTON", BTN_NAME[k]);
+    }
+}
+static void button_up(uint32_t k)
+{
+    if (k == B_HOME && !ui.used)
+        home();
+    else if (k == B_REC && ui.t_rec)
+        change(S_KEEP, !set_get(S_KEEP));
+    if (k == B_REC)
+        ui.t_rec = 0;
+}
+
+static void knob(uint32_t k, int32_t e)
+{
+    static const uint8_t SETTING[NE] = {S_TEMPO, S_DRIFT, S_ENV, S_NOTES, S_TONE, S_SPACE, S_WEAR};
+    uint32_t s = SETTING[k];
+    int32_t n = e < 0 ? -e : e, step = n > 4 ? 5 : n + 1;      /* a faster turn goes further */
+    touched();
+    if (k == EN_ALGO && FM1B_BLE_CENTRAL && ui.looking) {
+        btdev_choose(btdev_pick() + e);
+        ble_device_say();
+        return;
+    }
+    if (k >= EN_K1 && k <= EN_K4)            /* a button held: the knob sets something of that button's */
+        for (uint32_t b = 0; b < NB; b++) {
+            if (!(ui.btn >> b & 1u))
+                continue;
+            if (b <= B_GLO) {
+                s = S_BEAT_LEVEL + b;
+                if (!ui.used && !set_get(S_BEAT + b))
+                    change(S_BEAT + b, 1);   /* (its press switched it off) */
+            } else if (b == B_HOME) {
+                s = S_KEYS_LEVEL;
+            } else if (b == B_ARP) {
+                s = S_SWING;
+                if (!ui.used)
+                    change(S_PULSE, !set_get(S_PULSE));      /* (as it was) */
+            } else {
+                continue;
+            }
+            ui.used = 1;
+            break;
+        }
+    change(s, set_get(s) + (s == S_ENV || s == S_TEMPO ? e : e * step));
+}
+
+/* ------------------------------------------------------------- the lights --- */
+/* While the player is at it: the layers and switches that are on are lit, the notes that fit glow under the keys. Left
+ * alone, all of it goes down to a glow, and only a key glimmers now and then where a loop's note comes round */
+#define GLIMMER_MS 700u
+static void glimmer(int32_t note)
+{
+    int32_t k = note - 53 - 12 * set_get(S_OCTAVE);
+    while (k < 0)
+        k += 12;
+    while (k >= NKEYS)
+        k -= 12;
+    ui.t_glim[k] = plat_ms() + GLIMMER_MS;
+}
+static void lights(void)
+{
+    uint32_t on = 0, fit = 0, home_key = 0, glim = 0, held = 0, ms = plat_ms(), k, green = 0;
+    int close = nearness() > 0.35f, glow = 1;
+    for (k = 0; k < NLAYERS; k++)
+        on |= (uint32_t)(set_get(S_BEAT + k) != 0) << k;
+    on |= (uint32_t)(set_get(S_PULSE) != 0) << B_ARP | (uint32_t)(set_get(S_KEEP) != 0) << B_REC;
+    on |= (uint32_t)(set_get(S_OCTAVE) < 0) << B_OCTDN | (uint32_t)(set_get(S_OCTAVE) > 0) << B_OCTUP;
+    on |= (uint32_t)(set_dirty != 0) << B_SAVE;
+    for (k = 0; k < NKEYS; k++) {
+        uint32_t pc = (5u + k) % 12u;
+        fit |= (mus_view.field >> pc & 1u) << k;
+        home_key |= (uint32_t)(pc == mus_view.root) << k;
+        glim |= (uint32_t)((int32_t)(ui.t_glim[k] - ms) > 0) << k;
+        held |= (uint32_t)(ui.note[k] != 0) << k;
+    }
+    for (k = 0; k < LOOPS_MAX; k++)
+        if (mus_view.loop[k].hits != ui.loops[k]) {
+            ui.loops[k] = mus_view.loop[k].hits;
+            glimmer(mus_view.loop[k].note);
+        }
+    if (mus_view.kept_hits != ui.kept) {
+        ui.kept = mus_view.kept_hits;
+        glimmer(mus_view.kept_note);
+    }
+    if (mus_view.playing) {
+        green = LED_PLAY_GREEN;
+    } else if (!close) {                     /* stopped and left: PLAY breathes, and that is all */
+        uint32_t t = ms % 4000u;
+        glow = t < 1300u ? 1 : t < 2600u ? 2 : t < 3300u ? 1 : 0;
+        plat_lights(0, held, LED_PLAY_GREEN, 0, glow);
+        plat_lights_mid(0, 0);
+        return;
+    }
+    if (close) {
+        plat_lights(on | green | ui.btn, held, ~on & ((1u << NB) - 1u), fit | glim, 2);
+        plat_lights_mid(0, home_key | glim);
+    } else {
+        plat_lights(0, held, on | green, glim, 1);
+        plat_lights_mid(0, 0);
+    }
+}
+
+/* ------------------------------------------------------------------ input --- */
+/* controllers and programs from MIDI: the audio interrupt leaves the value, the main loop changes the setting */
+static volatile int8_t cc_val[NSET];
+static volatile uint8_t cc_put[NSET];
+static uint8_t cc_got[NSET];
+
 static void input(void)
 {
-    uint32_t keys, btn = plat_buttons(), k;
+    uint32_t keys, btn = plat_buttons(), k, v;
     int32_t e;
+    for (k = 0; k < NB; k++) {
+        uint32_t bit = 1u << k;
+        if ((btn & bit) && !(ui.btn & bit)) {
+            ui.btn |= bit;
+            button_down(k);
+        } else if (!(btn & bit) && (ui.btn & bit)) {
+            button_up(k);
+            ui.btn &= ~bit;
+        }
+    }
+    if (ui.t_rec && plat_ms() - ui.t_rec >= 1000u) {      /* REC held a second: Bluetooth off or on */
+        ui.t_rec = 0;
+        if (FM1B_BLE)
+            change(S_BLE, !set_get(S_BLE));
+    }
     touch_poll();                            /* the sensed keys' presses, velocities and pressure */
     keys = touch_keys();
-    for (k = 0; k < NKEYS; k++) {            /* key 0 is F3 (MIDI 53) */
-        uint32_t bit = 1u << k, v;
-        int32_t note = 53 + (int32_t)k + 12 * set.octave;
-        if ((keys & bit) && !(ui.keys & bit)) {
-            v = touch_vel(k);
-            ui.vel[k] = (uint8_t)v;
-            ui.prs[k] = 0;
-            ui.last_key = (int32_t)k;
-            note_on(note, v);
-            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB | TO_BLE);   /* BLE: if built with it */
-        } else if (!(keys & bit) && (ui.keys & bit)) {
-            ui.prs[k] = 0;
-            note_off(note);
-            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)note << 16, TO_USB | TO_BLE);
-        } else if ((keys & bit) && touch_pressure(k) != ui.prs[k]) {   /* pressure: poly aftertouch */
-            ui.prs[k] = touch_pressure(k);
-            plat_midi_send(0x0Au | 0xA0u << 8 | (uint32_t)note << 16 | (uint32_t)ui.prs[k] << 24, TO_USB | TO_BLE);
-        }
-    }
-    for (k = 0; k < NB; k++) {               /* a button pressed: its name, and what it does here */
+    for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
-        if (!(btn & bit) || (ui.btn & bit))
-            continue;
-        if (k == B_OCTDN)
-            octave_step(-1);
-        else if (k == B_OCTUP)
-            octave_step(1);
-        else if (k == B_REC && FM1B_BLE)
-            ui.rec_t = plat_ms();                /* a press: on release (a hold switches Bluetooth) */
-        else if (k == B_SAVE) {
-            if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0) {
-                set_dirty = 0;
-                app_say("SAVED", "");
-            } else {
-                app_say("SAVE", "FAILED");
-            }
-        } else {
-            app_say("BUTTON", BTN_NAME[k]);
-        }
-    }
-    if (FM1B_BLE && ui.rec_t) {             /* REC: held a second, Bluetooth on / off; a press, a device */
-        if (btn >> B_REC & 1u) {
-            if (plat_ms() - ui.rec_t >= 1000u) {
-                ui.rec_t = 0;
-                ble_toggle();
-            }
-        } else {
-            ui.rec_t = 0;
-            if (FM1B_BLE_CENTRAL && !set.ble_off)
-                ble_device_button();
-            else
-                app_say("BUTTON", "REC");
-        }
-    }
-    for (k = 0; k < NE; k++) {               /* an encoder turned: its count; PRESET also changes the wave */
-        char t[12];
-        if ((e = plat_enc((int)k)) == 0)
-            continue;
-        ui.turns[k] += e;
-        if (k == EN_ALGO && FM1B_BLE_CENTRAL && ui.looking) {
-            btdev_choose(btdev_pick() + e);
-            ble_device_say();
-        } else if (k == EN_PRESET) {
-            set.wave ^= 1u;
-            set_dirty = 1;
-            app_say("WAVE", WAVE_NAME[set.wave]);
-        } else {
-            int_text(ui.turns[k], t);
-            app_say(ENC_NAME[k], t);
+        if ((keys & bit) && !(ui.keys & bit)) {
+            key_down(k);
+        } else if (!(keys & bit) && (ui.keys & bit)) {
+            key_up(k);
+        } else if (ui.note[k] && touch_pressure(k) != ui.prs[k]) {      /* pressure: poly aftertouch */
+            touched();
+            ui.prs[k] = touch_pressure(k);
+            snd_press(ui.note[k], (float)ui.prs[k] / 127.0f);
+            if (set_get(S_MIDI_NOTES))       /* (the notes themselves: music.c sends them) */
+                plat_midi_send(0xA00Au | (uint32_t)ui.note[k] << 16 | (uint32_t)ui.prs[k] << 24, TO_USB | TO_BLE);
         }
     }
     ui.keys = keys;
-    ui.btn = btn;
-    plat_glow(1);                            /* the unlit buttons glow, readable in the dark */
-    plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u), keys);
+    for (k = 0; k < NE; k++)
+        if ((e = plat_enc((int)k)) != 0)
+            knob(k, e);
+    for (k = 0; k < NSET; k++)
+        if (cc_put[k] != cc_got[k]) {
+            cc_got[k] = cc_put[k];
+            change(k, cc_val[k]);
+        }
+    v = plat_master();
+    if ((v > ui.volume ? v - ui.volume : ui.volume - v) > 48u) {
+        if (ui.volume <= 4096u) {            /* (the first look only takes it) */
+            touched();
+            scn_show(SHOW_VOLUME, (float)v / 4096.0f);
+        }
+        ui.volume = v;
+    }
+    apply();
+    lights();
 }
-
 void app_input_only(void) { input(); }
 
-/* --------------------------------------------------------------- screen --- */
-/* the shape: a white disc on black that goes round the middle of the screen, once in SHAPE_MS. Only the box it left and
- * the box it is in are drawn */
-#define SHAPE_R 30                       /* its radius */
-#define SHAPE_ORBIT 62.0f                /* how far from the middle its centre goes */
-#define SHAPE_MS 8000u
-#define SHAPE_BOX (2 * SHAPE_R + 4)      /* the square that holds it, its soft edge too */
-static int32_t shape_x, shape_y;         /* the box on the screen now */
-static uint8_t shape_on;                 /* 0: nothing on the screen yet */
-
-static int32_t iabs(int32_t v) { return v < 0 ? -v : v; }
-
-static void shape_draw(void)
+/* ---------------------------------------------------------------- MIDI in --- */
+/* Audio interrupt. Notes on any channel but the ones the music sends on while it does (2 to 6 and 10: a computer that
+ * sends back what it gets would play them twice), the settings' controllers on any channel, a program is an environment,
+ * clock and transport */
+static uint32_t mi_down[4], mi_kept[4], mi_pedal;    /* the notes held; let go but held by the pedal */
+static void midi_note(uint32_t n, uint32_t v)
 {
-    float a = (float)(plat_ms() % SHAPE_MS) * (6.2831853f / (float)SHAPE_MS);
-    float cx = 120.0f + SHAPE_ORBIT * fm_sinf(a), cy = 120.0f - SHAPE_ORBIT * fm_cosf(a);
-    int32_t bx = (int32_t)cx - SHAPE_BOX / 2 + 1, by = (int32_t)cy - SHAPE_BOX / 2 + 1, x0, y0, w, h, x, y;
-    if (shape_on && (iabs(shape_x - bx) > SHAPE_BOX || iabs(shape_y - by) > SHAPE_BOX)) {   /* (after a long pause) */
-        lcd_fill((uint32_t)shape_x, (uint32_t)shape_y, SHAPE_BOX, SHAPE_BOX, C_BLACK);
-        shape_on = 0;
+    uint32_t w = n >> 5, bit = 1u << (n & 31u);
+    if (v) {
+        if ((mi_down[w] | mi_kept[w]) & bit)
+            mus_midi_key((int32_t)n, 0.0f, 0);
+        mi_down[w] |= bit;
+        mi_kept[w] &= ~bit;
+        mus_midi_key((int32_t)n, (float)v / 127.0f, 1);
+    } else if (mi_down[w] & bit) {
+        mi_down[w] &= ~bit;
+        if (mi_pedal)
+            mi_kept[w] |= bit;
+        else
+            mus_midi_key((int32_t)n, 0.0f, 0);
     }
-    if (!shape_on) {
-        shape_x = bx;
-        shape_y = by;
+}
+static void midi_let_go(int all)             /* the notes the pedal held, or all of them */
+{
+    for (uint32_t n = 0; n < 128u; n++) {
+        uint32_t w = n >> 5, bit = 1u << (n & 31u);
+        if ((mi_kept[w] | (all ? mi_down[w] : 0u)) & bit)
+            mus_midi_key((int32_t)n, 0.0f, 0);
     }
-    x0 = shape_x < bx ? shape_x : bx;
-    y0 = shape_y < by ? shape_y : by;
-    w = SHAPE_BOX + iabs(shape_x - bx);
-    h = SHAPE_BOX + iabs(shape_y - by);
-    cv_begin((uint32_t)w, (uint32_t)h, C_BLACK);
-    for (y = by; y < by + SHAPE_BOX; y++)
-        for (x = bx; x < bx + SHAPE_BOX; x++) {
-            float dx = (float)x - cx, dy = (float)y - cy;
-            float in = ((float)(SHAPE_R * SHAPE_R) - dx * dx - dy * dy) / (float)(2 * SHAPE_R) + 0.5f;   /* 1 in, 0 out */
-            if (in > 0.0f) {
-                uint32_t v = in >= 1.0f ? 255u : (uint32_t)(in * 255.0f);
-                cv_pset(x - x0, y - y0, RGB(v, v, v));
+    for (uint32_t w = 0; w < 4u; w++) {
+        mi_kept[w] = 0;
+        if (all)
+            mi_down[w] = 0;
+    }
+}
+static void midi_set(uint32_t s, int32_t v)
+{
+    cc_val[s] = (int8_t)v;
+    cc_put[s]++;
+}
+static void midi_in(void)
+{
+    uint32_t pkt;
+    int port;
+    while (plat_midi_in(&pkt, &port)) {
+        uint32_t st = (pkt >> 8) & 0xFFu, ch = (st & 15u) + 1u, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
+        int ours = set_get(S_MIDI_NOTES) && ((ch >= 2u && ch <= 6u) || ch == 10u);
+        switch (st >= 0xF0u ? st : st & 0xF0u) {
+        case 0xF8u: mus_midi_clock(); break;
+        case 0xFAu: mus_midi_start(); break;
+        case 0xFBu: mus_midi_continue(); break;
+        case 0xFCu: mus_midi_stop(); break;
+        case 0xF2u: mus_midi_song(d1 | d2 << 7); break;
+        case 0x90u:
+        case 0x80u:
+            if (!ours)
+                midi_note(d1, (st & 0xF0u) == 0x90u ? d2 : 0u);
+            break;
+        case 0xA0u:
+            if (!ours)
+                snd_press((int32_t)d1, (float)d2 / 127.0f);
+            break;
+        case 0xD0u:
+            if (!ours)
+                snd_press(-1, (float)d1 / 127.0f);
+            break;
+        case 0xC0u:
+            if (d1 < ENVS)
+                midi_set(S_ENV, (int32_t)d1);
+            break;
+        case 0xB0u:
+            if (d1 == 1u) {                  /* the modulation wheel: as the keys' pressure */
+                snd_press(-1, (float)d2 / 127.0f);
+            } else if (d1 == 64u) {
+                mi_pedal = d2 >= 64u;
+                if (!mi_pedal)
+                    midi_let_go(0);
+            } else if (d1 == 120u || d1 == 123u) {
+                midi_let_go(1);
+            } else {
+                for (uint32_t s = 0; s < NSET; s++)
+                    if (SET[s].cc == d1 && d1)
+                        midi_set(s, SET[s].lo + ((int32_t)d2 * (SET[s].hi - SET[s].lo) + 63) / 127);
             }
+            break;
+        default: break;
         }
-    cv_blit((uint32_t)x0, (uint32_t)y0);
-    shape_x = bx;
-    shape_y = by;
-    shape_on = 1;
-}
-static void shape_start(void)            /* a black screen with the shape on it */
-{
-    lcd_fill(0, 0, 240, 240, C_BLACK);
-    shape_on = 0;
-    shape_draw();
+    }
 }
 
-void app_splash(void) { shape_start(); }   /* the first screen at boot: the shape, not the name (app.h APP_SPLASH) */
+/* --------------------------------------------------------------- contract --- */
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    midi_in();
+    mus_block(n);
+    snd_render(lr, n, (float)master_q12 / 4096.0f);
+}
+
+void app_panic(void)
+{
+    mus_play(0);
+    snd_panic();
+}
+
+void app_splash(void) { scn_splash(); }
+
+void app_init(void)
+{
+    snd_init();
+    mus_init(0x51F15EEDu);
+    load();
+    ui.volume = ~0u;
+    apply();
+}
+
+void app_ui_init(void)
+{
+    touch_on(1);                             /* velocity and pressure: the keys' readings on */
+    scn_init();
+}
+
+void app_frame(void)
+{
+    input();
+    speak();
+    if (FM1B_BLE_CENTRAL) {                  /* looking: a device found is named at once (REC connects to it) */
+        static int found;
+        int n = ui.looking ? btdev_count() : 0, ev;
+        btdev_page(ui.looking && set_get(S_BLE));
+        if (n > found && btdev_pick() < n)
+            ble_device_say();
+        found = n;
+        while ((ev = btdev_event()) != BTDEV_NONE)   /* a device connected, given up or lost */
+            if (ev == BTDEV_CONNECTED || ev == BTDEV_NO_ANSWER || ev == BTDEV_LOST) {
+                app_say("DEVICE", btdev_word(ev));
+                if (ev == BTDEV_CONNECTED)
+                    scn_show(SHOW_LINKED, 1.0f);
+            }
+    }
+    snd_work();
+    scn_frame();
+}
 
 /* The platform's own screens (start-up trouble, update, restore, calibration) are written in text. With APP_SYS_TEXT
  * (app.h) the app draws their text, and here each line of it is a plain bar as long as the line, so they show no words
@@ -401,59 +655,73 @@ static void app_sys_text(int32_t x, int32_t y, int face, const char *s, uint16_t
     cv_rect(x, y + h / 4, app_sys_w(face, s), h / 2, c);
 }
 
-void app_ui_init(void)
-{
-    touch_on(1);                             /* velocity and pressure: the keys' readings on */
-    shape_start();
-}
-
-void app_frame(void)
-{
-    input();
-    speak();
-    if (FM1B_BLE_CENTRAL) {                  /* looking: a device found is named at once (REC connects to it) */
-        static int found;
-        int n = ui.looking ? btdev_count() : 0, ev;
-        btdev_page(ui.looking && !set.ble_off);
-        if (n > found && btdev_pick() < n)
-            ble_device_say();
-        found = n;
-        while ((ev = btdev_event()) != BTDEV_NONE)   /* a device connected, given up or lost */
-            if (ev == BTDEV_CONNECTED || ev == BTDEV_NO_ANSWER || ev == BTDEV_LOST)
-                app_say("DEVICE", btdev_word(ev));
-    }
-    shape_draw();
-}
-
 /* ------------------------------------------------------------ companion --- */
-/* the computer's side (fm1.toml companion = true: docs/COMPANION.md): the saved settings are a file a page can
- * download and send back (app.h APP_FILE_OBJS); the platform checks a file whole before it saves it */
-int app_file_busy(void) { return 0; }   /* (nothing plays on its own here: a file may come at any time) */
-void app_file_changed(uint32_t obj)      /* the computer replaced the settings: use them */
+/* the computer's side (fm1.toml companion = true: docs/COMPANION.md): what is saved is a file a page can download and
+ * send back (app.h APP_FILE_OBJS); the platform checks a file whole before it saves it */
+int app_file_busy(void) { return 0; }
+void app_file_changed(uint32_t obj)      /* the computer replaced it: use it */
 {
     if (obj != OBJ_SETTINGS)
         return;
-    settings_load();
+    load();
+    apply();
     set_dirty = 0;
 }
 
+/* ------------------------------------------------- RemoteFM1's panel --- */
+/* The names of the controls on the FM-1 that RemoteFM1 draws round the screen (never on the screen): the knobs SELECT
+ * ALGO PRESETS K1..K4 MASTER, the buttons in plat.h's order, then the 16 white and 11 black keys. While a button is held
+ * that gives a knob or the keys another job, their names say so. Ten characters at most, five draw best */
+#ifdef PLAT_RFM1
+static const char *const PANEL[8 + NB] = {"TEMPO", "DRIFT", "PLACE", "NOTES", "TONE", "SPACE", "WEAR", "LEVEL",
+                                          "BEAT", "BASS", "PAD", "LOOPS", "VOICE", "AIR", "HOME", "SAVE", "PULSE", "NEW",
+                                          "PLAY", "KEEP", "OCT-", "OCT+"};
+[[clang::export_name("rfm1_labels_epoch")]] int32_t rfm1_labels_epoch(void)
+{
+    return ui.btn >> B_HOME & 1u ? 2 : ui.btn & ((2u << B_GLO) - 1u) ? 3 : ui.btn >> B_ARP & 1u ? 4 : 1;
+}
+[[clang::export_name("rfm1_label")]] const char *rfm1_label(int32_t which)
+{
+    static const char *const ROOT[12] = {"C", "C#", "D", "EB", "E", "F", "F#", "G", "AB", "A", "BB", "B"};
+    static const uint8_t KEY[27] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26, 1, 3, 5, 8, 10, 13, 15, 17,
+                                    20, 22, 25};     /* w0..w15, b0..b10: keys up from F3 */
+    int32_t e = rfm1_labels_epoch();
+    if (which >= 3 && which <= 6 && e > 1)           /* K1..K4 */
+        return e == 2 ? "KEYS" : e == 3 ? "LEVEL" : "SWING";
+    if (which >= 8 + NB && which < 8 + NB + 27)
+        return e == 2 ? ROOT[(5 + KEY[which - 8 - NB]) % 12] : 0;
+    return which >= 0 && which < 8 + NB ? PANEL[which] : 0;
+}
+#endif
+
+/* ----------------------------------------------------------------- tests --- */
 #ifdef PLAT_HOST
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "octave"))
-        *got = set.octave;
-    else if (!strcmp(what, "wave"))
-        *got = set.wave;
-    else if (!strcmp(what, "note"))
-        *got = voice_note;
+    if (!strncmp(what, "set.", 4)) {         /* set.N: setting N, from 1 (settings.h) */
+        uint32_t s = (uint32_t)atoi(what + 4) - 1u;
+        if (s >= NSET)
+            return 0;
+        *got = set_get(s);
+    } else if (!strcmp(what, "playing"))
+        *got = mus_view.playing;
+    else if (!strcmp(what, "follows"))
+        *got = mus_view.follows;
+    else if (!strcmp(what, "beats"))
+        *got = (int)mus_view.beats;
+    else if (!strcmp(what, "tempo10"))       /* ten times the tempo */
+        *got = (int)(mus_view.tempo * 10.0f + 0.5f);
+    else if (!strcmp(what, "near100"))
+        *got = (int)(nearness() * 100.0f + 0.5f);
+    else if (!strcmp(what, "kept"))          /* the player's notes that come round */
+        *got = mus_view.kept;
+    else if (!strcmp(what, "kept_hits"))
+        *got = (int)mus_view.kept_hits;
     else if (!strcmp(what, "dirty"))
         *got = set_dirty;
-    else if (!strcmp(what, "vel"))           /* the last key's velocity and pressure */
-        *got = ui.vel[ui.last_key];
-    else if (!strcmp(what, "prs"))
-        *got = ui.prs[ui.last_key];
-    else if (!strncmp(what, "turns", 5))    /* turnsN: encoder N's count (plat.h EN_*) */
-        *got = ui.turns[atoi(what + 5) % NE];
+    else if (!strcmp(what, "prs"))           /* the pressure of the key held */
+        for (uint32_t k = *got = 0; k < NKEYS; k++)
+            *got += ui.prs[k];
     else
         return 0;
     return 1;

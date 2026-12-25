@@ -5,7 +5,7 @@
     "tag": "Generative instrument",
     "what": "A generative musical instrument for the FM-1. Its screen shows shape and movement only.",
     "category": "Synth",
-    "port": "VELLOMIR FM-1",
+    "port": "vellomir FM-1",
     "image": "docs/img/card.png"
   }
 }

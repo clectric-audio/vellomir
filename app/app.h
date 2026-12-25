@@ -2,15 +2,17 @@
  * Copyright (C) 2026 Charles Vestal
  * Copyright (C) 2026 clectric.audio */
 /* vellomir, started from fm1-base's template.
- * This header is the app's half of the contract with the platform (device/unity.c, host/plat_host.c). */
+ * This header is the app's half of the contract with the platform (device/unity.c, host/plat_host.c); what the app's
+ * own parts say to each other is in vellomir.h. */
 #pragma once
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "VELLOMIR"              /* for a screen reader and the computer: never on the screen */
-#define APP_SPLASH                       /* the first screen at boot: app_splash, the shape instead of the name */
+#define APP_NAME "vellomir"              /* for a screen reader and the computer: never on the screen */
+#define APP_SPLASH                       /* the first screen at boot: app_splash, the logo instead of the name */
 #define APP_SYS_TEXT                     /* the platform's own screens: bars instead of words (app.c app_sys_text) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
+#define FM1B_ERASE_SLICED 1              /* SAVE while it plays: the flash is erased in slices, the sound goes on */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 #define APP_BTDEV                        /* Bluetooth MIDI devices (lib/btdev.h) */
 #define APP_BLE_AT_BOOT (!vellomir_ble_off())   /* Bluetooth at power-on: as the player left it (REC held) */
@@ -31,12 +33,12 @@ void app_file_changed(uint32_t obj);     /* the computer wrote obj: load it agai
 void app_init(void);                     /* boot: the engine, then the saved settings (or defaults) */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* audio interrupt: n stereo frames, 24-bit */
 void app_panic(void);                    /* silence now (before an update rewrites the flash) */
-void app_ui_init(void);                  /* the first screen, after the splash */
+void app_ui_init(void);                  /* the screen, after the splash */
 void app_splash(void);                   /* the splash */
 void app_frame(void);                    /* the UI: input and a redraw, about 60 times a second */
 void app_input_only(void);               /* between frames: input only */
 void app_say(const char *a, const char *b);   /* a short message to a screen reader */
 
-/* the host simulator's checks (host/plat_host.c "expect"): octave, wave, note (-1 none), dirty, turnsN */
+/* the host simulator's checks (host/plat_host.c "expect"): app.c app_expect lists them */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
