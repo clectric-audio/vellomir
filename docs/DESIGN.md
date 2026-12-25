@@ -14,11 +14,11 @@ is good to listen to.
 
 1. **What you set stays set.** It never changes a setting. It strays a little around it, slowly, and comes back.
 2. **What you do is heard and seen at once.** A knob within a third of a second, a layer within one.
-3. **When you let go, it melts in.** Within half a minute the lights go down, the picture is quiet again, and what you
-   played comes round softer and farther away, until it is part of the place.
-4. **Nothing stands out.** No fills, no drops, no flash. What it does by itself takes ten seconds or more.
-5. **It never repeats, and it never leaves.** The loops have lengths that never line up twice; the harmony keeps coming
-   home.
+3. **When you let go, it melts in.** Within half a minute the lights go down and the picture is quiet again. What you
+   played comes round as part of the place, farther away, and softer each time, until it is gone.
+4. **Nothing stands out.** No fills, no drops, no flash. When it strays from what you set, it takes ten seconds or more.
+5. **It never repeats, and it never leaves.** The loops have different lengths and rarely line up; the harmony keeps
+   coming home.
 6. **One press brings it back.** HOME goes to the place as you saved it, or as it came. SAVE says: this is home now.
 7. **Nothing is lost.** What you leave is kept by itself and is there at the next start.
 
@@ -26,13 +26,15 @@ is good to listen to.
 
 - No words, letters or numbers. Feedback is shape and movement, and never colour alone.
 - Orange on black, in one hue: the logo's.
-- Each place has its own picture of the music: every loop is there, going round at its own speed, and lights up when its
-  note sounds. A control shows its own shape while it is used, then the picture comes back.
+- Each place has its own picture of the music: every loop has a part in it, which lights up when its note sounds.
+- A control shows a shape of its own while it is used, then the picture comes back. PLACE, NEW and HOME change the
+  picture itself.
 
 ## What is never written down
 
 The places have numbers until the project's owner names them. What inspires one of them is not written down anywhere:
-not in code, comments, file names, commits or documents.
+not in code, comments, file names, commits or documents. (The thanks in CREDITS.md and on the site are for vellomir as a
+whole.)
 
 ## How it is checked
 
@@ -40,8 +42,8 @@ not in code, comments, file names, commits or documents.
 
 | Rule | Test |
 | --- | --- |
-| 1 | `app/tests/controls.txt`: a minute of music, and every setting is as it was left. `tests/music_test.c`: twenty minutes |
-| 2, 4 | `tests/calm_test.py` records each place left alone and measures how much it moves; and with each control used, how much that changes. `tests/listen.c` has the limits |
+| 1 | `app/tests/controls.txt`: after a minute of music, what the knobs set is as it was left. `tests/music_test.c`: after twenty, every setting |
+| 2, 4 | `tests/calm_test.py` records each place left alone and measures how much it moves (`tests/listen.c` has the limits); then with each knob, each layer and a key used, how much that changes soon after |
 | 3 | `tests/music_test.c`: the player's notes come back softer each time and go |
 | 5 | `tests/music_test.c`: no half minute is like another, every minute is like the whole |
 | 6, 7 | `app/tests/controls.txt` |

@@ -2,15 +2,17 @@
 
 # vellomir
 
-A firmware for the M-VAVE FM-1 by clectric.audio that turns it into an instrument for slow, generative music: dusty
-half-time drums, deep bass, held chords, a far voice, and loops of lengths that never line up twice. Play over it and
-what you play stays in the air for a while, softer each time it comes round.
+A firmware by clectric.audio for the M-VAVE FM-1, a small groovebox. It turns the FM-1 into an instrument for slow,
+generative music, which plays by itself: dusty half-time drums, deep bass, held chords, a far voice, and loops of
+different lengths that rarely line up. Play over it and what you play stays in the air for a while, softer each time it
+comes round.
 
 It is made to be left alone. Every knob and button answers at once; let go, and it melts into the room.
 [docs/DESIGN.md](docs/DESIGN.md) has the rule behind that, and how it is tested.
 
-It runs in [RemoteFM1](https://remotefm1.com), the FM-1 in a browser, on a phone or in a music program. **This is an
-early version, and it is not released yet. There is no package to install on an FM-1.**
+It runs in [RemoteFM1](https://remotefm1.com), the FM-1 in a browser, on a phone or in a music program. The file for it
+is on [vellomir.clectric.audio](https://vellomir.clectric.audio). **This is an early version. There is no package to
+install on an FM-1 itself yet.**
 
 ## Playing it
 
@@ -21,6 +23,7 @@ Press PLAY. Then turn things, and leave them.
 | On the FM-1 | In RemoteFM1 | What it does |
 | --- | --- | --- |
 | PLAY | PLAY | Starts and stops, softly |
+| MASTER | LEVEL | How loud it is |
 | PRESETS | PLACE | One of three places. Each keeps its own settings |
 | SELECT | TEMPO | 40 to 100 beats a minute |
 | ALGORITHM | DRIFT | How far it strays by itself before it comes back |
@@ -30,25 +33,34 @@ Press PLAY. Then turn things, and leave them.
 | KNOB4 | WEAR | From a new record to an old one |
 | FX SEL ENV LFO EDIT GLO | BEAT BASS PAD LOOPS VOICE AIR | Each layer, on or off. Held, KNOB1 is its level |
 | SEQ | NEW | New loops, bass and beat in the same place |
-| The keys | The keys | Play along: they give the nearest note that fits, and what you play comes round every four bars until it is gone |
-| REC | KEEP | What you play comes round for good |
+| The keys | The keys | Play along: they give the nearest note that fits. While the music plays, your notes come round every four bars, softer each time, until they are gone |
+| REC | KEEP | Your notes come round for good, the last 24 of them. HOME lets them go |
 | ARP | PULSE | Held keys repeat in time. Held, KNOB1 is the swing |
-| OCT-, OCT+ | OCT-, OCT+ | The keys, down or up |
+| OCT-, OCT+ | OCT-, OCT+ | The keys, an octave down or up |
 | SAVE | SAVE | This is the place's home now. It is lit while you are away from home |
-| HOME | HOME | Back home, in one press. Held for a second and a half: as the place first came. Held with a key: the key is the root. Held, KNOB1 is the level of the keys |
+| HOME | HOME | Back home, in one press. Held for a second and a half: as the place first came. Held while you press a key: that note is the root of the music. Held, KNOB1 is the level of the keys. Held with REC, on an FM-1: look for Bluetooth MIDI devices; ALGORITHM picks one, the two again connect it |
+
+"Held" means that you keep the button down; KNOB2, KNOB3 and KNOB4 then do the same as KNOB1. With a mouse, a right
+click keeps it down until you click it again (on the emulator's page and in RemoteFM1's plugin).
+
+While you use the controls, the buttons that are on are lit, and the keys that fit the music glow. Left alone, the
+lights go down.
 
 What you leave is kept by itself: it is there again the next time.
 
-**MIDI.** It follows a MIDI clock, start, stop and song position. Notes on any channel play the keys; every setting has
-a controller ([docs/SETTINGS.md](docs/SETTINGS.md)). What it plays goes out: the keys on channel 1, bass 2, pad 3, loops
-4, voice 5, what comes round of yours 6, beat 10.
+**MIDI.** It follows a MIDI clock, start, stop and song position. What it plays goes out: the keys on channel 1, bass 2,
+pad 3, loops 4, voice 5, what comes round of yours 6, beat 10. Notes sent to it, on channel 1 or any channel that the
+music does not use, sound like the keys, but are not moved to a note that fits. A pedal, pressure and the modulation
+wheel work too. Every setting but BLUETOOTH has a controller: [docs/SETTINGS.md](docs/SETTINGS.md).
 
-**A screen reader** hears what every control does ([fm1-reader](https://github.com/charlesvestal/fm1-reader)). The
-screen itself shows no words, letters or numbers.
+**A screen reader** hears what every button and every knob but MASTER does
+([fm1-reader](https://github.com/charlesvestal/fm1-reader)): on the emulator's page and, in RemoteFM1, on the Ableton
+Move so far. The screen itself shows no words, letters or numbers.
 
 ## Build and test
 
     git clone --recursive https://github.com/clectric-audio/vellomir
+    cd vellomir
     tests/run_tests.sh                          # builds the simulator, the emulator and the .rfm1, and tests them
 
 Or one at a time:
@@ -58,8 +70,12 @@ Or one at a time:
     python3 fm1-base/tools/build.py app --rfm1  # the file RemoteFM1 runs: app/build/rfm1/
     python3 -m http.server -d app/build         # then open http://localhost:8000/emu/
 
-This needs a C compiler and Python 3.11 or later with Pillow. The last two also need Node and
-[Emscripten](https://github.com/emscripten-core/emsdk) (6.0.10 is the version used here).
+This needs a C compiler, Python 3.11 or later with Pillow 11.2.1 or later, and FriBiDi (on Debian and Ubuntu:
+`libfribidi0`). The emulator and the `.rfm1` also need Node and [Emscripten](https://github.com/emscripten-core/emsdk)
+(6.0.10 is the version used here); without them the tests leave these two out, and say so.
+
+On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on the page of
+[remotefm1.com](https://remotefm1.com).
 
 ## What is where
 
@@ -71,9 +87,10 @@ This needs a C compiler and Python 3.11 or later with Pillow. The last two also 
 | `app/music.c` | The clock and the composer |
 | `app/scene.c`, `app/logo.h` | The screen |
 | `app/app.c`, `app/app.h` | Knobs, buttons, keys, lights, MIDI in, saving |
-| `app/fm1.toml`, `app/words.tsv` | Build settings; how a screen reader says what the app tells it |
+| `app/fm1.toml`, `app/words.tsv` | Build settings (the build makes `firmware.json` from them); how a screen reader says what the app tells it |
 | `app/tests/`, `tests/` | The tests |
-| `tools/` | The logo, the pictures, the settings' list, the skin, a release's file |
+| `tools/` | The logo, the pictures, the settings' list, the skin, the site's pictures and film, a release's file |
+| `docs/index.html`, `docs/site/`, `docs/words/` | The site, and a screen reader's words for every version |
 | `RemoteFM1Metadata.json`, `docs/REMOTEFM1.md` | How RemoteFM1 shows it |
 | `fm1-base/` | The platform, the simulator, the emulator and the build tools: a git submodule |
 
@@ -81,6 +98,8 @@ This needs a C compiler and Python 3.11 or later with Pillow. The last two also 
 
 vellomir is inspired by Brian Eno and David Bowie, with thanks. It is built on
 [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and
-[felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita ([CREDITS.md](CREDITS.md)).
+[felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita ([CREDITS.md](CREDITS.md)). The FM-1 is
+made by M-VAVE; vellomir is not one of its products.
 
-It is under MPL-2.0, and so is everything it uses, or something less strict ([LICENSING.md](LICENSING.md)).
+vellomir is under MPL-2.0. Everything else in it is under MPL-2.0 too, or under a less strict licence
+([LICENSING.md](LICENSING.md)).

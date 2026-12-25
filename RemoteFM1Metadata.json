@@ -3,8 +3,9 @@
   "schema": 1,
   "card": {
     "tag": "Slow generative music for any room",
-    "what": "vellomir plays slow music that never comes round twice: dusty half-time drums, deep bass, held chords, a far voice and drifting loops, in three places. Every knob and button answers at once. Leave it alone and it melts into the room. Play along, and what you play stays in the air for a while. It follows a MIDI clock and sends its notes out. The screen shows shape and movement, never words.",
+    "what": "Press PLAY, and vellomir makes slow music that never comes round twice: dusty half-time drums, deep bass, held chords, a far voice and drifting loops. The PLACE knob (PRESETS on an FM-1) takes you to three different places. Every knob and button answers at once. Leave it alone and it melts into the room. Play along, and what you play stays in the air for a while. It follows a MIDI clock and sends its notes out. The screen shows shape and movement, never words.",
     "category": "Groovebox",
+    "site": "https://vellomir.clectric.audio/",
     "port": "vellomir FM-1",
     "image": "docs/img/card.png"
   },
