@@ -1,6 +1,6 @@
 # vellomir
 
-A firmware for the M-VAVE FM-1: a fully generative musical instrument. It is built on
+A firmware for the M-VAVE FM-1 by clectric.audio: a fully generative musical instrument. It is built on
 [fm1-base](https://github.com/charlesvestal/fm1-base), a git submodule here.
 
 This is the setup only. The screen shows one moving shape; the sound is still the simple test voice of fm1-base's

@@ -2,6 +2,7 @@
   "schema": 1,
   "id": "vellomir",
   "name": "vellomir",
+  "author": "clectric.audio",
   "license": "MPL-2.0",
   "description": "A generative musical instrument for the FM-1. This first step is only the setup: one moving shape on the screen and a simple voice on the keys.",
   "tags": ["generative"],

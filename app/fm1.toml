@@ -1,7 +1,7 @@
 # vellomir's build settings (fm1-base/tools/build.py)
 name = "VELLOMIR"              # APP_NAME is in app.h; this names the build's files
 id_prefix = "FM-1_73"          # package identity (each firmware its own): dev FM-1_7300, releases FM-1_73XXYYZZ
-usb_manufacturer = "vellomir"
+usb_manufacturer = "clectric.audio"   # the maker: always written like this, all lower case
 usb_product = "VELLOMIR FM-1"
 o2 = []                        # separate units compiled at -O2 (an app's DSP)
 words = "words.tsv"
@@ -12,7 +12,9 @@ companion = true               # the companion services: the saved settings as a
 repo = "https://github.com/clectric-audio/vellomir"
 licence = "MPL-2.0"
 credits = "Built on fm1-base and felucca-bsp."
-# firmware.json (fm1-base/docs/FIRMWARE-JSON.md): the build writes it from these and the keys above. The author,
-# tagline, install page and screenshot are for a release, later
+# firmware.json (fm1-base/docs/FIRMWARE-JSON.md): the build writes it from these and the keys above. The tagline,
+# install page and screenshot are for a release, later
+title = "vellomir"             # without it firmware.json gives the USB maker as the firmware's name
+author = "clectric.audio"      # without it the .rfm1 takes the name on the repository's first commit
 description = "A generative musical instrument for the FM-1. This first step is only the setup: one moving shape on the screen and a simple voice on the keys."
 tags = ["generative"]          # from the list in fm1-base/docs/FIRMWARE-JSON.md; the build refuses another

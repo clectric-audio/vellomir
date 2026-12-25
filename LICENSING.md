@@ -1,7 +1,7 @@
 # Licensing
 
-vellomir is under MPL-2.0 ([LICENSE](LICENSE)). The files in `app/` started as fm1-base's template, Copyright (C) 2026
-Charles Vestal, MPL-2.0; they keep that notice.
+vellomir is Copyright (C) 2026 clectric.audio, under MPL-2.0 ([LICENSE](LICENSE)). The files in `app/` started as
+fm1-base's template, Copyright (C) 2026 Charles Vestal, MPL-2.0; they keep that notice.
 
 Nothing in the firmware may be under a licence stricter than MPL-2.0. MIT, BSD and Apache-2.0 are fine. GPL code is not.
 

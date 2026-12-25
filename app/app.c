@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Charles Vestal */
+ * Copyright (C) 2026 Charles Vestal
+ * Copyright (C) 2026 clectric.audio */
 /* The app. The screen is one plain moving shape: never a word, a letter or a number (README.md, Design rules), so
  * what a control does is said to a screen reader (announce.c, over USB) and shown by the buttons' lights only. The
  * rest is still fm1-base's template: the keys play a voice and go out over USB-MIDI (MIDI in plays it too), OCT- /

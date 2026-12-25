@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Charles Vestal */
+ * Copyright (C) 2026 Charles Vestal
+ * Copyright (C) 2026 clectric.audio */
 /* vellomir, started from fm1-base's template.
  * This header is the app's half of the contract with the platform (device/unity.c, host/plat_host.c). */
 #pragma once

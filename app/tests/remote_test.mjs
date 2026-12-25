@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 clectric.audio
 // The host's side after fm1-base's tests/rfm1_test.mjs, Copyright (C) 2026 Charles Vestal
 // vellomir as an .rfm1, driven as RemoteFM1 drives it: a note in sounds, a key's note goes out, clock and transport
 // come in and do no harm, a saved setting is there again in a second instance, and the screen is the one shape.
