@@ -81,9 +81,12 @@ ok(loud > 300 && loud > 4 * quiet, `a note in sounds, with nothing playing (peak
 const note = a.key(9);
 ok(note === 62, `a key's note goes out (${note})`);
 
+// (RemoteFM1Metadata.json has the same names, for the hosts that don't ask the app)
+const meta = JSON.parse(readFileSync(new URL("../../RemoteFM1Metadata.json", import.meta.url), "utf8")).labels;
+const fixed = [..."SELECT ALGO PRESETS K1 K2 K3 K4 MASTER".split(" ").map((k) => meta.knobs[k]),
+    ..."FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+".split(" ").map((k) => meta.buttons[k])].join(" ");
 const panel = a.names(0, 22).join(" ");
-ok(a.x.rfm1_labels_epoch() === 1 && panel === "TEMPO DRIFT PLACE NOTES TONE SPACE WEAR LEVEL BEAT BASS PAD LOOPS VOICE AIR HOME "
-    + "SAVE PULSE NEW PLAY KEEP OCT- OCT+", `the panel's names (${panel})`);
+ok(a.x.rfm1_labels_epoch() === 1 && panel === fixed, `the panel's names (${panel})`);
 ok(a.names(0, 49).every((t) => t.length <= 10), "ten characters at most");
 a.hold(FX);
 ok(a.x.rfm1_labels_epoch() !== 1 && a.names(3, 4)[0] === "LEVEL", "a layer held: the first knob is its level");

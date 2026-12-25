@@ -15,10 +15,10 @@ echo "$V" | grep -Eq '^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$' || { echo "$V: a ver
 # the file names its commit as its source, so the commit has to be the whole of it
 [ -z "$(git status --porcelain)" ] || { echo "there are changes that are not committed"; exit 2; }
 
-tests/run_tests.sh | tee app/build/tests.log
-! grep -q SKIPPED app/build/tests.log || { echo "every test has to run for a release"; exit 1; }
-"$PY" fm1-base/tools/build.py app --rfm1 --release "$V"
 mkdir -p app/build/release
+tests/run_tests.sh | tee app/build/tests.log
+grep -qx "all passed" app/build/tests.log || { echo "every test has to run, and pass, for a release"; exit 1; }
+"$PY" fm1-base/tools/build.py app --rfm1 --release "$V"
 "$PY" tools/skin.py "app/build/vellomir-$V.rfm1" "$OUT"
 node app/tests/remote_test.mjs "$OUT"
 [ $# -lt 2 ] || "$PY" -I "$2/tools/rfm1_check.py" "$OUT"

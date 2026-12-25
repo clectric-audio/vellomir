@@ -15,7 +15,7 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name }}
       EMSDK: 6.0.10
-      FM1VST: e50e77ec41dedd8d8c041186a7d01978c80570e2      # Quixotic7/FM1VST: tools/rfm1_check.py, run and not kept
+      FM1VST: b76c291adecb616d6e66bad3b4e080fc0e947db2      # Quixotic7/FM1VST: tools/rfm1_check.py, run and not kept
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
