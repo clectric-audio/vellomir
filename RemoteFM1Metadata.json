@@ -8,6 +8,27 @@
     "port": "vellomir FM-1",
     "image": "docs/img/card.png"
   },
+  "skin": {
+    "background": "docs/img/skin-tall.png",
+    "landscape": "docs/img/skin.png",
+    "dim": 0,
+    "theme": {
+      "body": "#A5552F",
+      "label": "#FFF3E9",
+      "bed": "#1C0C06",
+      "key": "#6B2F17",
+      "hi": "#AF5229",
+      "lo": "#120603",
+      "keyText": "#DDA98F",
+      "knob": "#D06C3A",
+      "mark": "#160803",
+      "bezel": "#0A0605",
+      "lcd": "#0A0402",
+      "ink": "#FFC9A6",
+      "led": "#FFF1E4",
+      "ledOff": "#250E07"
+    }
+  },
   "labels": {
     "buttons": {
       "FX": "BEAT",

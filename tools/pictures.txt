@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 clectric.audio
+# Takes the screens that tools/pictures.py needs, in the host simulator: vellomir_host tools/pictures.txt OUT_DIR
+wait 4000
+# environment 1 as the lights of the drawn FM-1 say: VOICE and AIR off, playing, four keys held
+tap EDIT
+tap GLO
+tap PLAY
+wait 60000
+key 2 down 70
+key 9 down 70
+key 12 down 70
+key 17 down 70
+wait 3000
+shot env1.png
+key 2 up
+key 9 up
+key 12 up
+key 17 up
+# environments 2 and 3 as they come, soon after a knob was touched: left alone, a picture is dimmer
+turn PRESET 1
+wait 60000
+turn K1 1
+turn K1 -1
+wait 8000
+shot env2.png
+turn PRESET 1
+wait 60000
+turn K1 1
+turn K1 -1
+wait 8000
+shot env3.png
