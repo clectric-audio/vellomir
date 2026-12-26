@@ -13,6 +13,7 @@
 #include "sound.c"
 #include "music.c"
 #include "scene.c"
+_Static_assert(APP_BLOCK <= 2u * HN, "sound.c makes 2 * HN frames at most in one go");
 
 /* --------------------------------------------------------------- settings --- */
 /* Each environment has a home: how it starts, until SAVE makes it how it is now. HOME goes back there. What the player
@@ -542,11 +543,13 @@ static void lights(void)
     for (k = 0; k < LOOPS_MAX; k++)
         if (mus_view.loop[k].hits != ui.loops[k]) {
             ui.loops[k] = mus_view.loop[k].hits;
-            glimmer(mus_view.loop[k].note);
+            if (snd.level[L_LOOPS] > 0.0f)   /* (off, they go round unheard) */
+                glimmer(mus_view.loop[k].note);
         }
     if (mus_view.kept_hits != ui.kept) {
         ui.kept = mus_view.kept_hits;
-        glimmer(mus_view.kept_note);
+        if (snd.keys > 0.0f)
+            glimmer(mus_view.kept_note);
     }
     if (!mus_view.playing && !close) {       /* stopped and left: PLAY breathes, and that is all */
         uint32_t t = ms % 4000u;
@@ -696,6 +699,8 @@ static void midi_in(void)
 {
     uint32_t pkt, sends = (uint32_t)set_get(S_MIDI_NOTES), leads = (uint32_t)set_get(S_MIDI_CLOCK);
     int port;
+    if (mi_rested != mi_rest)                /* HOME: the pedal is up too (its end may never have come either) */
+        mi_pedal = 0;
     if (mi_rested != mi_rest || (sends && !mi_sends))        /* (or: some channels are not listened to from here on, and
                                                               * a note may be held there) */
         midi_let_go(1);

@@ -519,18 +519,20 @@ static void sc_globe(float x, float y, float r, float lv, float dark)
 }
 
 /* --------------------------------------------------------- what the music does --- */
+/* how much of the beat, the loops or the keys is heard: they are drawn from their notes, which do not know how loud
+ * they are. All of it from the level they come with up */
+static float sc_heard(float level) { return fm_minf(1.0f, level / 0.7f); }
 /* a note of the player's, key 0..26. far: how far off it is. on: that key of the panel is down */
 static void sc_guest(uint32_t key, float vel, float far, int on)
 {
     uint32_t i = sc.guests++ % 6u;
     sc.guest[i].key = on ? key : 31u;
     sc.guest[i].at = (float)key / 26.0f;
-    sc.guest[i].hit = 0.4f + 0.6f * vel;
+    sc.guest[i].hit = sc_heard(snd.keys) * (0.4f + 0.6f * vel);
     sc.guest[i].lit = sc.guest[i].age = 0.0f;
     sc.guest[i].far = far;
     sc.struck = sc.ms;
 }
-static int sc_heard(uint32_t layer) { return set_get(S_BEAT + layer) && set_get(S_BEAT_LEVEL + layer); }
 static void sc_follow(void)
 {
     uint32_t i, k, keys = touch_keys();
@@ -545,7 +547,7 @@ static void sc_follow(void)
     sc.layer[L_AIR] = sc.run * (set_get(S_AIR) ? set_frac(S_AIR_LEVEL) : 0.0f);      /* (always there while it runs) */
     if (mus_view.drum_hits[D_KICK] != sc.kicks) {
         sc.kicks = mus_view.drum_hits[D_KICK];
-        sc.kick = sc_heard(L_BEAT) ? mus_view.drum_vel[D_KICK] : 0.0f;
+        sc.kick = sc_heard(snd.level[L_BEAT]) * mus_view.drum_vel[D_KICK];
     }
     sc.kick = sc_toward(sc.kick, 0.0f, 0.9f);
     for (i = 0, k = 0; i < LOOPS_MAX; i++)
@@ -566,7 +568,7 @@ static void sc_follow(void)
             sc.loop[i].at = sc.loop[i].on < 0.03f ? at : sc_toward(sc.loop[i].at, at, 2.5f);
         else if (sc.loop[i].light < 0.03f)
             sc.loop[i].len = len, sc.loop[i].at = at, sc.loop[i].ph = mus_view.loop[i].phase;
-        d = mus_view.loop[i].on && sc_heard(L_LOOPS) ? 1.0f : 0.0f;
+        d = mus_view.loop[i].on ? sc_heard(snd.level[L_LOOPS]) : 0.0f;
         sc.loop[i].on = sc_toward(sc.loop[i].on, d, 1.2f);
         sc.loop[i].light = sc_toward(sc.loop[i].light, other || sc.fresh < 0.9f ? 0.0f : d, other ? 0.4f : 1.2f);
         if (mus_view.loop[i].hits != sc.loop[i].hits) {
@@ -783,7 +785,7 @@ static float sc_shore;                   /* the row where the water ends */
 static void sc_fall_at(float x, float y, float life, float lv)
 {
     uint32_t i = sc_dropped % SC_DROPS;
-    if (lv < 0.1f)                       /* (an old note, or one that nobody hears) */
+    if (lv < 0.05f)                      /* (an old note, or one that nobody hears) */
         return;
     sc_dropped++;
     sc_drop[i].x = x, sc_drop[i].y = y, sc_drop[i].age = 0.0f, sc_drop[i].life = life, sc_drop[i].lv = lv;

@@ -49,14 +49,19 @@ static void add(float t, uint8_t kind, uint32_t part, int32_t note, float vel, f
 static void on(float t, uint32_t part, int32_t note, float vel, float len) { add(t, 1, part, note, vel, len); }
 static void off(float t, uint32_t part, int32_t note) { add(t, 2, part, note, 0.0f, 0.0f); }
 
+static float env_start(uint32_t env, uint32_t s)     /* what setting s starts from in this environment (app.c) */
+{
+    for (uint32_t i = 0; i < 8u && ENV_DEF[env][i].s; i++)
+        if (ENV_DEF[env][i].s == s)
+            return (float)ENV_DEF[env][i].v;
+    return (float)SET[s].def;
+}
 /* the environment as the app starts it, only layer `solo` on (-1 all of them, -2 none) */
 static void set(uint32_t env, int32_t solo)
 {
-    static const float BEATS[ENVS] = {60.0f / 64.0f, 60.0f / 74.0f, 60.0f / 68.0f};
-    static const float TONES[ENVS] = {0.40f, 0.50f, 0.45f}, SPACES[ENVS] = {0.60f, 0.50f, 0.65f};
-    static const float WEARS[ENVS] = {0.35f, 0.25f, 0.50f};
-    snd.env = env;
-    snd.tone = TONES[env], snd.space = SPACES[env], snd.wear = WEARS[env], snd.beat = BEATS[env];
+    snd.env = env, snd.beat = 60.0f / env_start(env, S_TEMPO);
+    snd.tone = 0.01f * env_start(env, S_TONE), snd.space = 0.01f * env_start(env, S_SPACE);
+    snd.wear = 0.01f * env_start(env, S_WEAR);
     snd.keys = 0.7f, snd.near = 1.0f, snd.run = 1.0f, snd.tide_tone = 0.0f;
     for (int32_t i = 0; i < NLAYERS; i++)
         snd.level[i] = solo == -1 || solo == i ? 0.7f : 0.0f, snd.tide[i] = 1.0f;
@@ -479,7 +484,8 @@ static void alone(uint32_t env, uint32_t part)
 static void test_loudness(uint32_t env)
 {
     static const float SHOULD[NPARTS] = {-20.5f, -21, -23, -24.5f, -20, -24.5f};
-    float air = env == 2u ? -34.0f : -38.5f, hi = 0.0f;
+    float air = env == 2u ? -34.0f : -38.5f, hi = 0.0f, held = 1.0f;
+    uint32_t n, helds = 0;
     for (uint32_t part = 0; part < NPARTS; part++) {
         float seen = 0.0f, v = 0.0f;
         uint32_t times = part == P_LOOPS ? 4u : 1u;      /* (they are never the same: four of them, the mean) */
@@ -522,10 +528,13 @@ static void test_loudness(uint32_t env)
     }
     fresh(env, -1);
     everything(env, 70.0f);
-    play(70.0f);
+    for (n = 0; frames < 70u * SEC; n++)
+        play((float)BLOCK / 44100.0f), held = fminf(held, ms.lim), helds += ms.lim < 0.944f;
     keep(SAY("all%u", env + 1u));
     check(SAY("environment %u: all together, LUFS", env + 1u), loudness(10.0f, 10.0f, 58.0f), -17.5f, -14.5f);
     check("    its highest peak, dBFS", db(peak()), -12.0f, -1.0f);
+    check("    the limiter all but rests: it takes at most, dB", db(held), -2.5f, 0.0f);
+    check("    and more than 0.5 dB for this much of the time, %", 100.0f * (float)helds / (float)n, 0.0f, 7.0f);
     {
         uint32_t a = 10u * SEC, b = 70u * SEC;
         float l = mean_sq(a, b, 0), r = mean_sq(a, b, 1), m = mean_sq(a, b, 2), dc = 0.0f;
@@ -859,6 +868,7 @@ static void test_attacks(void)
  * stands out */
 static void test_clicks(void)
 {
+    float taken = -200.0f;
     for (uint32_t part = 0; part < NPARTS; part++)
         for (uint32_t env = 0; env < ENVS; env++) {
             int32_t low = part == P_BASS ? 28 : 50;
@@ -885,6 +895,14 @@ static void test_clicks(void)
                 check(SAY("environment %u: the %s, crowded, over 6 kHz, dB (else %.0f)", env + 1u, PART[part], plain),
                       clicks(0.0f, 7.0f), -200.0f, fmaxf(-66.0f, plain + 3.0f));
         }
+    for (uint32_t env = 0; env < ENVS; env++) {      /* six at once, again and again: no voice is free */
+        alone(env, P_KEPT);
+        for (uint32_t i = 0; i < 48u; i++)
+            on(0.5f + 0.6f * (float)(i / 6u), P_KEPT, 45 + (int32_t)(5u * i % 23u), 0.8f, 0.0f);
+        play(5.5f);
+        taken = fmaxf(taken, clicks(0.0f, 5.5f));
+    }
+    check("six kept notes at once, again and again, over 6 kHz, dB", taken, -200.0f, -42.0f);
 }
 
 /* a held chord of the pad and of keys while a control jumps to and fro: it glides. No more is there over 6 kHz than
@@ -1060,6 +1078,7 @@ static void test_levels(void)
     check("left alone, dB", level_db(18.0f, 19.0f) - full, -2.0f, -1.0f);
     snd.near = 1.0f, snd.run = 0.0f;
     play(4.0f);
+    check("the music stops: a fifth of a second later, dB", level_db(19.2f, 19.3f) - full, -8.0f, -3.0f);
     check("the music stopped for two seconds and a half, dB", level_db(21.5f, 21.6f) - full, -200.0f, -30.0f);
     snd.run = 1.0f;
     play(3.0f);
@@ -1207,9 +1226,9 @@ static void test_manners(void)
         }
 }
 
-/* whatever number a note has, it can be let go again. A key's pressure ends with it, a wheel's stays. The far voice
- * goes from a loud note to a soft one without a jump. A soft loop note played backwards is no louder than a harder one
- * that is struck. The pad makes room for the player's notes, and comes back */
+/* whatever number a note has and however many come, it can be let go again. A key's pressure ends with it, a wheel's
+ * stays. The far voice goes from a loud note to a soft one without a jump. A soft loop note played backwards is no
+ * louder than a harder one that is struck. The pad makes room for the player's notes, and comes back */
 static void test_more_manners(void)
 {
     uint32_t stuck = 0, who = 0;
@@ -1225,6 +1244,13 @@ static void test_more_manners(void)
             stuck += (sd_voice[0].s && sd_voice[0].held) + (sd_voice[1].s && sd_voice[1].held);
         }
     check("every note from 0 to 127 of every part, let go: still held", (float)stuck, 0.0f, 0.0f);
+    fresh(0, -1);
+    for (int32_t i = 0; i < 80; i++)         /* (more in one block than can wait) */
+        add(0.0f, i < 40 ? 1 : 2, P_KEYS, 40 + i % 40, 0.7f, 0.0f);
+    play(0.1f);
+    for (uint32_t i = stuck = 0; i < NNOTES; i++)
+        stuck += sd_note[i].s && sd_note[i].held;
+    check("forty notes and their ends all at once: still held", (float)stuck, 0.0f, 0.0f);
 
     for (uint32_t wheel = 0; wheel < 2u; wheel++) {
         float most = 0.0f;

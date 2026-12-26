@@ -706,9 +706,10 @@ static void event_put(uint32_t at, uint32_t part, int32_t note, uint32_t on, flo
     uint32_t i = sd_evs;
     if (part >= NPARTS)
         return;
-    if (i == EVENTS) {                   /* no room (it takes 64 in one block): at once */
-        event_now(&e);
-        return;
+    if (i == EVENTS) {                   /* no room (it takes 64 in one block): what waits happens now, in its order. */
+        for (i = 0; i < EVENTS; i++)     /* (A note let go before it is there would never end) */
+            event_now(&sd_ev[i]);
+        i = sd_evs = 0;
     }
     for (; i && sd_ev[i - 1u].at > e.at; i--)
         sd_ev[i] = sd_ev[i - 1u];

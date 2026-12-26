@@ -9,11 +9,13 @@ anything that looks like writing.
                3.5 s, or as soon as a control is used
   the places   a minute of each, stopped and playing: 3 to 14 % bright, no jump by itself and nothing that jumps out;
                each looks like no other; from one to another the new one is there after 0.3 s, the old one gone after
-               1.5 s; what is off or was not played is not shown
+               1.5 s; what is off or was not played is not shown, what is turned down is dimmer
   the controls every setting (app/settings.h) and button in each place: no flash, a shape at once and like no other's,
                on unlike off; 4 s after the last touch the picture is as if nothing had been touched
   in a hurry   all of them, the keys and the places in quick succession, in any order: no flash, one shape at a time
   all of it    only the one hue, and no small signs side by side in a row, as writing has them
+  the lights   as README.md has them: what is on is lit, the keys that fit glow; left alone, they go down, and no key
+               glimmers for a note that nobody hears
 
 OUT_DIR gets sheets to look at: places.png, controls.png, and what failed. Needs Pillow (10.1 or later); a minute or
 two on four cores."""
@@ -314,6 +316,19 @@ def truth():
             most("key", (left,), "midi B0 74 7F", "wait 4000", "key 24 down 110", *some[:32]))
 
 
+def turned_down(e, what):
+    """the BEAT (0), the LOOPS (3) or the player's keys (6) alone in place e -> how much of their light is left with
+    their level at 10 and at 24 of 100 (they come with 70)"""
+    key = ["key 9 down 90", "wait 300", "key 9 up"] if what == 6 else []
+    some = [*[f"midi B0 {0x66 + n:02X} 00" for n in range(6) if n != what], "wait 9000",
+            *[*key, *["wait 250", "picture"] * 10] * 6]
+    left = [0.0] * 3
+    for none, *each in zip(*(film(f"level{e + 1}-{what}-{v}", playing(e, f"midi B0 {0x6C + what:02X} {v:02X}", *some))
+                             for v in (0, 13, 30, 89))):
+        left = [s + bright(ImageChops.difference(none, im)) for s, im in zip(left, each)]
+    return [s / max(left[2], 1e-9) for s in left[:2]]
+
+
 # ------------------------------------------------------------ the controls ---
 def uses():
     """every control: (name, what else may look like it, its script), in an order in which each has something to do"""
@@ -520,6 +535,30 @@ def after(e):
             (("volume", ["master 3000"]), ("octave", ["midi B0 73 7F", "wait 40"]))]
 
 
+# -------------------------------------------------------------- the lights ---
+def the_lights():
+    """as "leds" tells them: buttons lit; keys lit (#) or glowing (+)"""
+    def told(name, e, *script):
+        list(film(name, playing(e, *script)))
+        return re.findall(r"leds: buttons(.*) \| white (\S+) black (\S+)", (OUT / name / "log.txt").read_text())
+
+    (on, *keys), (less, *_), (left, *dark) = told("lights", 0, "wait 3000", "leds", "tap FX", "wait 300", "leds",
+                                                  "wait 30000", "leds")
+    check(on.split() == "FX SEL ENV LFO EDIT GLO PLAY".split() and "".join(keys).count("+") > 9,
+          f"the lights: the six layers and PLAY ({on.strip()}), and the keys that fit glow")
+    check(less.split() == "SEL ENV LFO EDIT GLO SAVE PLAY".split(),
+          f"the BEAT off: its light too, and SAVE's is on ({less.strip()})")
+    check(not left and "".join(dark).count("+") < 4, f"left alone, they go down ({left.strip() or 'no button is lit'})")
+    # KEEP on and a note of yours: with all that place 2 has, then with LOOPS off, then with KEYS LEVEL at 0 too
+    some = ["wait 31000", *["wait 250", "leds"] * 70]
+    looks = ["+" in white + black for _, white, black in
+             told("glimmer", 1, "midi B0 75 7F", "key 9 down 90", "wait 300", "key 9 up", *some, "midi B0 69 00", *some,
+                  "midi B0 72 00", *some)]
+    loops, kept, none = (sum(looks[n:n + 70]) for n in (0, 70, 140))
+    check(loops > kept > 0 == none, f"and a key glimmers where a note of the loops comes round (at {loops} of 70 "
+                                    f"looks), or one of yours ({kept}), but not where nobody hears it ({none})")
+
+
 # ------------------------------------------------------------------- all ---
 def no_text_drawn():
     """the app's source draws no text, and the platform's own is sent to app.c, which draws bars"""
@@ -551,12 +590,18 @@ def main():
         back, changes = ([pool.submit(job, e) for e in range(3)] for job in (after, change))
         played, hurried = ([pool.submit(job, e) for e in range(3)] for job in (keys, in_a_hurry))
         one, true = pool.submit(one_at_a_time), pool.submit(truth)
+        quiet = [(f"place {e + 1}, {name} turned down", pool.submit(turned_down, e, what)) for e, what, name in
+                 ((0, 3, "LOOPS"), (1, 3, "LOOPS"), (2, 3, "LOOPS"), (1, 0, "BEAT"), (1, 6, "the keys"))]
         the_logo()
+        the_lights()
         the_shapes()
         the_places([p.result() for p in places], [c.result() for c in changes])
         loops, none, key = true.result()
         check(none < 0.1 * loops, f"place 3: no loops, no rings ({none:.1f} % of its sides; with them {loops:.1f} %)")
         check(key < 0.1 * loops, f"place 3: a key that is held is one note, though it repeats ({key:.1f} % elsewhere)")
+        for what, job in quiet:
+            little, less = job.result()
+            check(0.02 < little < less < 0.75, f"{what}: {100 * less:.0f} % of the light, then {100 * little:.0f} %")
         the_controls([u.result() for u in used])
         the_hurry([k.result() for k in played], [h.result() for h in hurried], one.result())
         for e, b in enumerate(back):

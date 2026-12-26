@@ -207,6 +207,15 @@ expect playing 1
 midi FC 00 00
 wait 50
 expect playing 0
+# and from a place in its song: 128 sixteenths on
+midi F2 00 01
+midi FB 00 00
+wait 400
+expect playing 1
+expect beats 32
+midi FC 00 00
+wait 50
+expect playing 0
 # MIDI CLOCK on: its own clock goes out, and it follows no other (a computer may send back what it gets)
 midi B0 1A 7F
 wait 50
@@ -485,15 +494,29 @@ expect press.62 0
 midi 80 3E 40
 wait 50
 expect held 0
-# the pedal, and what else ends notes: all controllers reset, another mode
+# the pedal (a note-on of 0 ends a note too), the wheel, what else ends notes: all controllers reset, another mode
 midi B0 40 7F
 midi 90 3C 64
 midi 80 3C 40
 wait 50
 expect held 1
+midi B0 40 00
+wait 50
+expect held 0
+midi B0 40 7F
+midi 90 3C 64
+midi 90 3C 00
+midi D0 60 00
+wait 50
+expect held 1
+expect press.60 96
+midi B0 01 50
+wait 50
+expect press.60 80
 midi B0 79 00
 wait 50
 expect held 0
+expect press.60 0
 midi 90 3C 64
 midi 80 3C 40
 wait 50
@@ -511,11 +534,30 @@ expect held 1
 midi B0 19 7F
 wait 50
 expect held 0
+midi 91 3C 64
+midi 95 3C 64
+midi 99 3C 64
+wait 50
+expect held 0
+midi 96 3C 64
+wait 50
+expect held 1
+midi 86 3C 40
+wait 50
+expect held 0
 # a note whose end never comes (a cable pulled): HOME
 midi 90 3C 64
 wait 50
 expect held 1
 tap HOME
+wait 50
+expect held 0
+# and the pedal's end neither: the notes after it are not held for ever
+midi B0 40 7F
+wait 50
+tap HOME
+midi 90 3C 64
+midi 80 3C 40
 wait 50
 expect held 0
 # a controller that sends the value it has already: there is nothing to save
@@ -688,3 +730,11 @@ expect unsaved 0
 reboot
 wait 3500
 expect set.2 70
+# and so is the music that SAVE made this place's home
+tap SEQ
+tap SAVE
+wait 50
+expect away 0
+reboot
+wait 3500
+expect away 0
