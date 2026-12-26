@@ -23,7 +23,8 @@ That is the author and the committer, of merges too. No other address of the own
 
 ## The .rfm1 and the .fwsc change in lockstep
 
-`vellomir.rfm1`, for RemoteFM1, and `vellomir.fwsc`, for an FM-1 itself, are the same instrument.
+`vellomir.rfm1`, for RemoteFM1, and `vellomir.fwsc`, for an FM-1 itself, are the same instrument. It is written once, in
+`app/`, and the build makes both files from that code.
 
 - **A change goes into both or into neither.** What an FM-1 cannot do, the `.rfm1` does not get either. When one of them
   needs another way to the same result, both ways come at once.
