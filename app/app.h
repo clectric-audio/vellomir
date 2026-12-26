@@ -9,6 +9,13 @@
 #include "plat.h"
 
 #define APP_NAME "vellomir"              /* for a screen reader and the computer: never on the screen */
+#ifndef PLAT_HOST
+/* an FM-1 gives every installer this one number, and a release's package has the same (tools/release.sh). The build's
+ * own has the version in it: an installer that is told only its first three digits then calls a good install a failed
+ * one */
+#undef FELUCCA_ID
+#define FELUCCA_ID "FM-1_565"
+#endif
 #define APP_SPLASH                       /* the first screen at boot: app_splash, the logo instead of the name */
 #define APP_SYS_TEXT                     /* the platform's own screens: bars instead of words (app.c app_sys_text) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */

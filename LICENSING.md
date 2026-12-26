@@ -20,8 +20,9 @@ the logo, as marks (MPL-2.0, section 2.3): a changed version needs a name and a 
 | Three files of JieLi's [AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`), Copyright (c) Zhuhai Jieli Technology Co., Ltd.: only in a package for the FM-1 too | Apache-2.0 | `fm1-base/LICENSES/Apache-2.0.txt` |
 
 The `.rfm1` has the text of every licence it needs in it, with this page and the credits. A package for the FM-1 has
-none of them in it: whoever passes one on adds `LICENSE`, this page, the credits, `fm1-base/LICENSES/Apache-2.0.txt`,
-`fm1-base/bsp/NOTICE` and a link to the source.
+none of them in it. A release has them beside it, in `LICENSES.txt`: this page, the credits, `LICENSE`,
+`fm1-base/bsp/NOTICE`, `fm1-base/LICENSES/Apache-2.0.txt` and where the source is. Whoever passes a package on adds
+them too.
 
 Some of fm1-base and felucca-bsp was first published under the GPL, in Felucca and in other firmwares for the FM-1.
 The two projects have it under MPL-2.0 from its authors, and that is how it is used here: `fm1-base/LICENSING.md` and
