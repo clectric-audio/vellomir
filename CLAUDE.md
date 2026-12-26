@@ -21,6 +21,17 @@ That is the author and the committer, of merges too. No other address of the own
 - `tests/addresses.sh` fails when a merge, or a commit that Claude made, is under another address. It is the first step
   of `tests/run_tests.sh` too.
 
+## The .rfm1 and the .fwsc change in lockstep
+
+`vellomir.rfm1`, for RemoteFM1, and `vellomir.fwsc`, for an FM-1 itself, are the same instrument.
+
+- **A change goes into both or into neither.** What an FM-1 cannot do, the `.rfm1` does not get either. When one of them
+  needs another way to the same result, both ways come at once.
+- Both are made from the same commit, with the same version, and are in the same release. There is never a release with
+  only one of them: `tools/release.sh` makes both, or none.
+- The code tells them apart only where the player hears, sees and can do the same with both. `tests/lockstep.sh` has the
+  list of these places, and fails when there is another one. It is a step of `tests/run_tests.sh` too.
+
 ## A release: Claude drafts it, the owner publishes it
 
 1. Claude puts everything on a branch, with a pull request into `main` that stays open for now, and runs every test.
