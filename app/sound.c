@@ -1046,7 +1046,8 @@ static void sd_tone(float *l, float *r, const float *air_l, const float *air_r, 
     float u = (1.0f - t) * (1.0f - t) * (1.0f - 0.36f * t);
     float hz = 700.0f * fm_exp2f(3.9f - 3.9f * u) * (1.0f - 0.3f * w * w), g = fm_tanf(FM_PI / HS * hz);
     float a1 = 1.0f / (1.0f + g * (g + 1.45f)), a2 = g * a1, a3 = g * a2, k = 1.0f / (float)n, drive = 0.7f + w;
-    float lo = fm_db2lin(1.3f - 2.8f * t), hi = fm_db2lin(-2.5f + t * (9.5f + 1.5f * t)), top = t * t * t;
+    float less = 9.0f * fm_maxf(t - 0.66f, 0.0f), top = t * t * t;     /* (brighter still, the limiter would be heard) */
+    float lo = fm_db2lin(1.3f - 2.8f * t - less), hi = fm_db2lin(-2.5f + t * (9.5f + 1.5f * t) - less);
     float air = 1.0f - fm_exp2f(-4.11e-4f * (2.0f * hz + 1500.0f));
     float d1 = (a1 - ms.a1) * k, d2 = (a2 - ms.a2) * k, d3 = (a3 - ms.a3) * k;
     float dl = (lo - ms.lo) * k, dh = (hi - ms.hi) * k, dt = (top - ms.top) * k;

@@ -547,6 +547,13 @@ static void test_loudness(uint32_t env)
         check("    what one loudspeaker loses, dB", 10.0f * log10f(0.5f * (l + r) / m), -0.1f, 2.0f);
         check("    DC, dBFS", db(fabsf(dc / (float)(b - a))), -200.0f, -60.0f);
     }
+    fresh(env, -1);
+    snd.tone = 1.0f, held = 1.0f, helds = 0;
+    everything(env, 70.0f);
+    for (n = 0; frames < 70u * SEC; n++)
+        play((float)BLOCK / 44100.0f), held = fminf(held, ms.lim), helds += ms.lim < 0.944f;
+    check("    TONE at its end: the limiter takes at most, dB", db(held), -6.5f, 0.0f);
+    check("    and more than 0.5 dB for this much of the time, %", 100.0f * (float)helds / (float)n, 0.0f, 14.0f);
 }
 
 static void test_tuning(void)
