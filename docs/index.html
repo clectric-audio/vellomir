@@ -46,7 +46,7 @@ a:hover { color: var(--over) }
 /* the box is the FM-1 itself; the picture's glow goes beyond it, and hides nothing there */
 .fm1 { position: relative; aspect-ratio: 1836 / 1106; cursor: pointer }
 .fm1 img, .fm1 video { position: absolute; display: block }
-.fm1 img { left: -4.466%; top: -6.329%; width: 108.93%; height: 113.38%; mix-blend-mode: screen; --body: inset(5.6% 4.15% 6.3% 4.1% round 5.5% / 8.8%) }
+.fm1 img { left: -4.466%; top: -6.329%; width: 108.93%; height: 113.38%; mix-blend-mode: screen; --body: inset(5.6% 4.15% 6.3% 4.15% round 5.5% / 8.8%) }
 .fm1 video { left: 29.169%; top: 13.017%; width: 17.199%; aspect-ratio: 1; opacity: 0; transition: opacity 1.5s }
 .fm1 video.on { opacity: 1 }
 
@@ -103,7 +103,7 @@ dialog h2 ~ h2, dialog form { margin-top: 2rem }
 @media (prefers-color-scheme: light) {
   :root { --page: #FFF8F2; --ink: #3A1508; --soft: #7A3C20; --head: #AE4617; --over: #000 }
   .fm1 img { mix-blend-mode: normal; clip-path: var(--body) }
-  .fm1::before { content: ""; position: absolute; inset: 0; border-radius: 6% / 10%; box-shadow: 0 1.25rem 2.75rem rgb(142 61 27 / .35) }
+  .fm1::before { content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: 6% / 10%; box-shadow: 0 1.25rem 2.75rem rgb(142 61 27 / .35) }
   dialog::backdrop { background: rgb(255 248 242 / .8) }
 }
 @media (forced-colors: active) { .key, .download { border: 1px solid; clip-path: none } .play[aria-pressed=true] { forced-color-adjust: none }
@@ -114,7 +114,7 @@ dialog h2 ~ h2, dialog form { margin-top: 2rem }
 <img class="wordmark" src="img/vellomir-transparent.svg" width="1110" height="420" alt="vellomir, by clectric.audio">
 
 <div class="fm1">
-  <img src="site/fm1.webp" width="2000" height="1254" alt="An orange M-VAVE FM-1. On its screen, a planet with rings on black.">
+  <img src="site/fm1.webp" width="2000" height="1254" alt="An orange M-VAVE FM-1. On its screen, a planet with rings on black." onerror="this.style.clipPath = 'none'">
   <video src="site/fm1.mp4" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
 </div>
 

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
 """What the site (docs/index.html, docs/controls/index.html) shows, into docs/site: the orange FM-1 (fm1.webp, out of
-docs/img/fm1.png) and its parts from close by, what its screen shows and what it plays (fm1.mp4), the picture that goes with
-a link to it (share.jpg) and a small logo (icon.png).
+docs/img/fm1.png) and its parts from close by, each for the dark and for the light look, what its screen shows and what it
+plays (fm1.mp4), the picture that goes with a link to it (share.jpg) and a small logo (icon.png).
   tools/site.py                                   the pictures
   tools/site.py app/build/host/vellomir_host      the pictures and the film
   tools/site.py --check                           fails when a picture is not made from docs/img as it is now, when a page
@@ -47,27 +47,25 @@ def film(host, out):
                         "-map_metadata", "-1", str(out)], check=True)
 
 
-def part(fm1, size, lit):
-    """one part of the FM-1 in the light of a lamp. Away from it the picture lets the page through, and all of it at its
-    edges. Round the part there is a little light, and what is black there is not there at all: on black it is nearly dark
-    round the part, on a light page nearly empty"""
+def part(fm1, size, lit, light):
+    """one part of the FM-1 in the light of a lamp. For the dark look: on black, and what is round the part is nearly dark.
+    For the light one: only the part, and where the lamp's light ends the page shows through"""
     x, y, k = FM1_AT
     w, h = (round(n * k) for n in size)
     middle = x + ((lit[0] + lit[2]) / 2 - SCREEN[0]) * k, y + ((lit[1] + lit[3]) / 2 - SCREEN[1]) * k
     half = (lit[2] - lit[0]) * k / 2, (lit[3] - lit[1]) * k / 2
 
-    def light(dx, dy, corner, bright, soft):
+    def shine(dx, dy, corner, bright, soft):
         im = Image.new("L", (w, h))
         ImageDraw.Draw(im).rounded_rectangle((w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy), corner * k, fill=bright)
         return im.filter(ImageFilter.GaussianBlur(soft * k))
-    lamp, little = light(*half, 26, 255, 6.5), light(w / 2 - 26 * k, h / 2 - 26 * k, 40, 30, 13)
+    lamp = shine(*half, 26, 255, 6.5)
     x, y = round(middle[0] - w / 2), round(middle[1] - h / 2)
-    rgb, out = fm1.crop((x, y, x + w, y + h)).tobytes(), bytearray()
-    for i, (a, b) in enumerate(zip(lamp.tobytes(), little.tobytes())):
-        c = rgb[3 * i:3 * i + 3]
-        full = max(*c, 48) / 255                # on black, c in the light b is the same as c / full in the light b * full
-        out += bytes((*c, a) if a >= b * full else (*(round(v / full) for v in c), round(b * full)))
-    return Image.frombytes("RGBA", (w, h), bytes(out))
+    im = fm1.crop((x, y, x + w, y + h))
+    if light:
+        im.putalpha(lamp)
+        return im
+    return Image.composite(im, Image.new("RGB", (w, h)), ImageChops.lighter(lamp, shine(w / 2 - 26 * k, h / 2 - 26 * k, 40, 30, 13)))
 
 
 def pictures():
@@ -75,13 +73,13 @@ def pictures():
     whole = Image.open(IMG / "fm1.png").convert("RGB")
     fm1, webp = whole.crop(CROP), dict(quality=86, method=6)
     return [("fm1.webp", fm1.resize((WIDE, round(WIDE * fm1.height / fm1.width)), Image.LANCZOS), webp),
-            *((f"{name}.webp", part(whole, *p), webp) for name, p in PARTS.items()),
+            *((f"{name}{look}.webp", part(whole, *p, bool(look)), webp) for name, p in PARTS.items() for look in ("", "-light")),
             ("share.jpg", Image.open(IMG / "hero.png").convert("RGB").resize((1200, 600), Image.LANCZOS), dict(quality=88)),
             ("icon.png", Image.open(IMG / "logo.png").convert("RGB").resize((96, 96), Image.LANCZOS), dict(optimize=True))]
 
 
 def afar(im):
-    """a picture on white, from afar: what a lossy file has changed is not seen"""
+    """a picture on white, from afar, where one cannot see what a lossy file has changed"""
     im = im.convert("RGBA")
     return Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB").reduce(8)
 
@@ -90,7 +88,7 @@ def check():
     bad = []
     for page in PAGES:
         text = (DOCS / page).read_text().replace("https://vellomir.clectric.audio/", "/")
-        for f in sorted(set(re.findall(r'(?:src|href|content)="([^":]+/[^": ]*)"', text))):
+        for f in sorted(set(re.findall(r'(?:src|srcset|href|content)="([^":]+/[^": ]*)"', text))):
             if not (DOCS / f[1:] if f[0] == "/" else (DOCS / page).parent / f).exists():
                 bad.append(f"docs/{page} asks for {f}, which is not there")
     has = {name for *_, name in KNOBS + OCTAVE + BUTTONS}
@@ -100,7 +98,9 @@ def check():
     for name, im, _ in pictures():
         if (SITE / name).exists():
             now = Image.open(SITE / name)
-            if now.size != im.size or max(m for _, m in ImageChops.difference(afar(now), afar(im)).getextrema()) > 24:
+            through = [i.convert("RGBA").getchannel("A") for i in (now, im)]    # (a file keeps this as it is)
+            if now.size != im.size or ImageChops.difference(*through).getextrema()[1] > 2 or \
+                    max(m for _, m in ImageChops.difference(afar(now), afar(im)).getextrema()) > 24:
                 bad.append(f"docs/site/{name} is not made from docs/img as it is now: tools/site.py")
     return "\n".join(bad) or None
 
