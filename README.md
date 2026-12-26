@@ -90,7 +90,7 @@ On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on
 | `app/fm1.toml`, `app/words.tsv` | Build settings (the build makes `firmware.json` from them); how a screen reader says what the app tells it |
 | `app/tests/`, `tests/` | The tests |
 | `tools/` | The logo, the pictures, the settings' list, the skin, the site's pictures and film, a release's file |
-| `docs/index.html`, `docs/site/`, `docs/words/` | The site, and a screen reader's words for every version |
+| `docs/index.html`, `docs/controls/`, `docs/site/`, `docs/words/` | The site, and a screen reader's words for every version |
 | `RemoteFM1Metadata.json`, `docs/REMOTEFM1.md` | How RemoteFM1 shows it |
 | `fm1-base/` | The platform, the simulator, the emulator and the build tools: a git submodule |
 
