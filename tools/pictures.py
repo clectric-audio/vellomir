@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
-"""The pictures of the orange FM-1, and the skin: what RemoteFM1 shows behind the FM-1 it draws. The FM-1 here is our
-own drawing, an SVG made from the numbers below; Chromium turns it into pixels. The skin is made of the logo's shapes.
+"""The pictures of the orange FM-1. It is our own drawing, an SVG made from the numbers below; Chromium turns it into
+pixels.
 
   app/build/host/vellomir_host tools/pictures.txt OUT     takes a screen of each environment in the simulator
   tools/pictures.py OUT/env1.png OUT/env2.png OUT/env3.png
                                 writes the pictures in docs/img that SIZES names, with these screens, 240 x 240
-  tools/pictures.py --check     fails when a picture is missing, broken, too big or not of its size, when the skin, the
-                                logo beside the FM-1 or the names on it are old ones, or when what RemoteFM1 writes on
-                                the skin could not be read
+  tools/pictures.py --check     fails when a picture is missing, broken, too big or not of its size, or when the logo
+                                beside the FM-1 or the names on it are old ones
 
 The same screens and the same Chromium give the same bytes. Another version of Chromium may draw a little differently,
 so --check cannot compare the FM-1 itself, and it does not know the screens: look at them. Needs Pillow; to draw, also
@@ -23,14 +22,13 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageOps
+from PIL import Image, ImageChops
 
 import logo
 
 ROOT = Path(__file__).resolve().parent.parent
 IMG = ROOT / "docs/img"
-SIZES = {"fm1.png": (2400, 1600), "hero.png": (2560, 1280), "screens.png": (2400, 960),
-         "skin.png": (2048, 1232), "skin-tall.png": (1232, 2048)}
+SIZES = {"fm1.png": (2400, 1600), "hero.png": (2560, 1280), "screens.png": (2400, 960)}
 MOST = 1500000                                  # bytes in one picture
 NAME = (122, 640, 878)                          # where hero.png shows the name and the logo: x, the middle's y, width
 
@@ -288,61 +286,12 @@ def screens(pngs):
                  "".join(placed(box(*GLASS, GLOW), *a) for a in at))
 
 
-# ------------------------------------------------------------------- the skin ---
-RINGS = [(20, 1.12), (64, .3), (112, .1), (160, .03)]   # from the rim in: width, how bright
-# where RemoteFM1 writes straight on the skin, the row at the top and the knobs' names: in a window of width x height
-# points the box from x0, y0 to x1, y1. A tablet and a phone, on their side and upright
-WRITTEN = [(1194, 834, (48, 34, 1146, 211)), (834, 1194, (40, 34, 794, 222)),
-           (844, 390, (65, 18, 780, 91)), (390, 844, (16, 58, 374, 326))]
-
-
-def tone(t):
-    """0 black, 1 the logo's orange in shade, 2 plain, 3 lit"""
-    tones, i = (logo.BLACK, logo.SHADE, logo.FACE, logo.LIT), min(int(t), 2)
-    return tuple(round(a + (b - a) * (t - i)) for a, b in zip(tones[i], tones[i + 1]))
-
-
-def skin(w, h):
-    """The logo's case with its cut corners, as large as the window and cut in steps like a stone: rich at the rim,
-    nearly black behind the panel. RemoteFM1 crops it to fill the window: a tablet (1.43:1) shows x 142..1906 of the
-    wide one, a phone on its side (2.16:1) y 143..1089. The corners' cut keeps the bright rim off what RemoteFM1 writes
-    (WRITTEN) and the usual windows (4:3, 1.43, 1.52, 16:10, 16:9 and longer) from cutting a star in two.
-    The only place free in every window is between two knobs, where a small logo would be in the way: there is none."""
-    p = logo.cut_box(0, 0, w, h, 220)
-    out, corners = [], logo.grown(p, -RINGS[0][0])
-    for width, level in RINGS:
-        inner, edge = logo.grown(p, -width), logo.grown(p, -2)
-        for i, n in enumerate(logo.normals(p)):
-            j, t = (i + 1) % 8, n[0] * logo.LIGHT[0] + n[1] * logo.LIGHT[1]
-            out.append(([p[i], p[j], inner[j], inner[i]], tone(level * (1 + .62 * t))))
-            if t > 0:                           # an edge towards the light glints
-                out.append(([p[i], p[j], edge[j], edge[i]], tone(min(2.9, level * (1.7 + 1.5 * t)))))
-        p = inner
-    out.append((p, tone(.012)))
-    for i, r in ((7, 18), (3, 18), (4, 15)):    # left above, right below, below
-        out += logo.star(*corners[i], r, 1.2 * r)
-    return logo.png(out, w, h, 3)
-
-
 # ------------------------------------------------------------------- the rest ---
 PANEL = "MASTER SELECT PRESETS ALGO K1 K2 K3 K4 OCT- OCT+ FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC".split()
-ROLES = "body label bed key hi lo keyText knob mark bezel lcd ink led ledOff".split()      # what the skin colours
-
-
-def contrast(a, b):
-    """of two colours, "#RRGGBB": 1 none .. 21; letters need 4.5"""
-    def light(c):
-        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        return sum(k * (x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)
-                   for k, x in zip((.2126, .7152, .0722), v))
-    lo, hi = sorted((light(a), light(b)))
-    return (hi + .05) / (lo + .05)
 
 
 def up_to_date(name, im):
-    """as far as it can be told: the skin is made here, hero.png shows the logo"""
-    if name.startswith("skin"):
-        return im.tobytes() == Image.open(io.BytesIO(skin(*im.size))).tobytes()
+    """as far as it can be told: hero.png shows the logo"""
     if name != "hero.png":
         return True
     x, y, w, h = name_box()                     # seen from afar, as Chromium draws an edge a little differently
@@ -363,30 +312,15 @@ def faults():
                     yield f"docs/img/{name}: an old one, make the pictures again"
         except OSError:
             yield f"docs/img/{name}: missing or broken"
-    meta = json.loads((ROOT / "RemoteFM1Metadata.json").read_text())
-    labels, s = meta.get("labels"), meta.get("skin", {})
+    labels = json.loads((ROOT / "RemoteFM1Metadata.json").read_text()).get("labels")
     names = dict(zip(PANEL, (k[2] for k in KNOBS + OCTAVE + BUTTONS)))
     if labels and labels.get("knobs", {}) | labels.get("buttons", {}) != names:
         yield "RemoteFM1Metadata.json: its labels are not the names in the pictures"
-    if (s.get("background"), s.get("landscape")) != ("docs/img/skin-tall.png", "docs/img/skin.png"):
-        yield "RemoteFM1Metadata.json: the skin's pictures are docs/img/skin-tall.png and docs/img/skin.png"
-    theme = s.get("theme", {})
-    if set(theme) != set(ROLES):
-        yield "RemoteFM1Metadata.json: the skin's theme needs " + " ".join(ROLES)
-        return
-    for a, b, least in (("label", "body", 4.5), ("keyText", "key", 4.5), ("led", "hi", 4.5), ("hi", "key", 1.8)):
-        if contrast(theme[a], theme[b]) < least:    # hi: a button that is on, a key that is held
-            yield f"RemoteFM1Metadata.json: the skin's {a} on {b} needs a contrast of {least}"
-    for w, h, place in WRITTEN:
-        name = "skin.png" if w > h else "skin-tall.png"
-        seen = ImageOps.fit(Image.open(io.BytesIO(skin(*SIZES[name]))), (w, h)).crop(place).getcolors(w * h)
-        if min(contrast(theme["label"], "#%02X%02X%02X" % c) for _, c in seen) < 4.5:
-            yield f"docs/img/{name}: too light to write on in a window of {w} x {h}"
 
 
 def check():
     bad = list(faults())
-    print("\n".join(bad) or "the pictures are up to date, as far as this can tell, and what is on the skin can be read")
+    print("\n".join(bad) or "the pictures are up to date, as far as this can tell")
     return bool(bad)
 
 
@@ -399,7 +333,6 @@ def main():
     with ThreadPoolExecutor() as pool:
         made = {"fm1.png": pool.submit(front, pngs[0]), "hero.png": pool.submit(hero, pngs[0]),
                 "screens.png": pool.submit(screens, pngs)}
-        made |= {name: pool.submit(skin, *SIZES[name]) for name in ("skin.png", "skin-tall.png")}
     for name, data in made.items():
         (IMG / name).write_bytes(data.result())
         print(f"docs/img/{name}  {len(data.result())} B")

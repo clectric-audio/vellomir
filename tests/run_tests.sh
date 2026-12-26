@@ -53,8 +53,7 @@ if command -v emcc >/dev/null && command -v node >/dev/null; then
         rm -f app/build/rfm1/*.rfm1                 # (its name has the commit in it)
         run rfm1-build "$PY" $BASE/tools/build.py app --rfm1
         run rfm1 node $BASE/tests/rfm1_test.mjs app/build/rfm1/*.rfm1
-        run skin "$PY" tools/skin.py app/build/rfm1/*.rfm1 $OUT/skin.rfm1
-        run remote node app/tests/remote_test.mjs $OUT/skin.rfm1
+        run remote node app/tests/remote_test.mjs app/build/rfm1/*.rfm1
     ) &
 else
     skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"

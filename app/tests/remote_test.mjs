@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 clectric.audio
 // The host's side after fm1-base's tests/rfm1_test.mjs, Copyright (C) 2026 Charles Vestal
-// vellomir as an .rfm1, driven as RemoteFM1 drives it: notes in and out, clock and transport in, the panel's names, what
-// is left there again in a second instance, and one hue on the screen. And its card for RemoteFM1's directory, its
-// skin, and a screen reader's words for the site.
-//   node app/tests/remote_test.mjs FILE.rfm1      (with its skin in it: tools/skin.py)
+// vellomir as an .rfm1, driven as RemoteFM1 drives it: notes in and out, clock and transport in, the panel's names and
+// nothing else of its look, what is left there again in a second instance, and one hue on the screen. And its card for
+// RemoteFM1's directory, and a screen reader's words for the site.
+//   node app/tests/remote_test.mjs FILE.rfm1
 import { existsSync, readFileSync } from "node:fs";
 
 const mod = new WebAssembly.Module(readFileSync(process.argv[2]));
@@ -86,6 +86,9 @@ ok(note === 62, `a key's note goes out (${note})`);
 // (RemoteFM1Metadata.json has the same names: RemoteFM1 uses those in a file that it builds itself)
 const file = (name) => readFileSync(new URL(`../../${name}`, import.meta.url));
 const { card, labels, skin } = JSON.parse(file("RemoteFM1Metadata.json"));
+const own = "skin skin.background skin.background.landscape".split(" ")
+    .filter((part) => WebAssembly.Module.customSections(mod, `rfm1.${part}`).length);
+ok(!skin && !own.length, `no skin: RemoteFM1 shows its own orange FM-1 (${own.join(", ") || "none"})`);
 const names = [..."SELECT ALGO PRESETS K1 K2 K3 K4 MASTER".split(" ").map((k) => labels.knobs[k]),
     ..."FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+".split(" ").map((k) => labels.buttons[k])];
 const fixed = names.join(" ");
@@ -159,13 +162,6 @@ ok(card.port.length <= 31 && file("app/fm1.toml").includes(`usb_product = "${car
 ok(picture.toString("latin1", 1, 4) === "PNG" && wide === high && wide >= 512 && picture.length <= 1 << 20,
     `its picture (${wide} x ${high}, ${picture.length} B)`);
 ok(names.every((t) => /^[ -~]{0,5}$/.test(t)), "the panel's names draw best: five letters at most");
-
-// the skin that tools/skin.py has put in
-const part = (name) => Buffer.concat(WebAssembly.Module.customSections(mod, name).map((b) => Buffer.from(b)));
-const look = JSON.parse(part("rfm1.skin").toString() || "{}");
-ok(look.dim === skin.dim && Object.entries(skin.theme).every(([role, colour]) => look.theme?.[role] === colour) &&
-    part("rfm1.skin.background").equals(file(skin.background)) &&
-    part("rfm1.skin.background.landscape").equals(file(skin.landscape)), "its skin: the colours and both pictures");
 
 // the address of a screen reader's words is in the file for good: the site has to have them (docs/words, app/words.tsv)
 const words = /https:\/\/[\w./-]+\/(words\/\w+\.json)/.exec(readFileSync(process.argv[2], "latin1"));

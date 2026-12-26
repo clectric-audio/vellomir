@@ -19,7 +19,8 @@ FM1VST `b76c291`, RemoteFM1FW `88e9a9e` and fm1-base `6701f09`, by reading their
 | The knobs, buttons and keys from a music program | RemoteFM1's own 49 parameters, by the names printed on an FM-1 |
 | Settings | Each has a number and, all but BLUETOOTH, a MIDI controller ([SETTINGS.md](SETTINGS.md)) |
 | Names on the panel | Live ones on the website, on Android and on the Move: they change while a button is held. iOS and the plugin show the buttons' names, always the same ones, and the knobs' as printed on an FM-1. The ones in `RemoteFM1Metadata.json` are only for a file that RemoteFM1 builds itself |
-| A card and a skin | `RemoteFM1Metadata.json`, `docs/img/card.png` and the skin's pictures |
+| A card | `RemoteFM1Metadata.json` and `docs/img/card.png` |
+| A skin | None, on purpose: RemoteFM1 shows its own FM-1, orange unless the player picks another colour, with vellomir's names on it |
 
 Not yet: 80 settings as a music program's own parameters (P01 to P80). RemoteFM1 has those only for firmwares built into
 it, and an `.rfm1` cannot carry them so far. The numbers in SETTINGS.md are ready for it. The Ableton Move's extras (its
@@ -35,8 +36,8 @@ display, its pads' parameters) need more in fm1-base's `.rfm1` first.
    version in its name, and as `vellomir.rfm1`, which the site's Download button asks for. Only the project's own people
    see a draft. When a step fails, publish nothing: put it right and run it again.
 3. Try that file as a stranger would. Download it from the draft and drop it on [remotefm1.com](https://remotefm1.com).
-   PLAY, the knobs, the keys, a layer's button held, the skin; then load the page again: the settings are still there.
-   The same on a phone.
+   PLAY, the knobs, the keys, a layer's button held; then load the page again: the settings are still there. The same on
+   a phone.
 4. Publish the draft, not as a pre-release, but as the latest release: that is the one that the Download button gets.
    This makes the tag, `v1.0.0`, on the commit that the file names.
 

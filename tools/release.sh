@@ -1,9 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
-# Makes a release's file, app/build/release/vellomir-X.Y.Z.rfm1: tested, built from the commit that is checked out, with
-# its skin in it. A file is only there when it has passed everything. It publishes nothing (docs/REMOTEFM1.md, Making a
-# release).
+# Makes a release's file, app/build/release/vellomir-X.Y.Z.rfm1: tested, and built from the commit that is checked out.
+# A file is only there when it has passed everything. It publishes nothing (docs/REMOTEFM1.md, Making a release).
 #   tools/release.sh X.Y.Z [FM1VST]
 # FM1VST: a folder with https://github.com/Quixotic7/FM1VST in it, whose tools/rfm1_check.py then looks at the file as
 # RemoteFM1's directory does.
@@ -27,7 +26,6 @@ tests/run_tests.sh | tee app/build/tests.log
 grep -qx "all passed" app/build/tests.log || { echo "every test has to run, and pass, for a release"; exit 1; }
 committed               # (still so? the build writes firmware.json anew when app/fm1.toml has changed)
 "$PY" fm1-base/tools/build.py app --rfm1 --release "$V"
-"$PY" tools/skin.py "$NEW" "$NEW"
 node app/tests/remote_test.mjs "$NEW"
 [ -z "$CHECK" ] || "$PY" -I "$CHECK" "$NEW"
 mv "$NEW" "$OUT"
