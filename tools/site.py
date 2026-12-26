@@ -25,11 +25,12 @@ SITE, IMG = DOCS / "site", DOCS / "img"
 PAGES = ["index.html", "controls/index.html"]
 CROP = (60, 85, 2340, 1515)                     # of docs/img/fm1.png: index.html puts the film where the screen is in this
 WIDE = 2000                                     # the picture's width
-# parts of the FM-1 from close by, for the page of the controls: how much is seen, width and height, and in its middle what
-# the lamp is on, from x0, y0 to x1, y1. In tools/pictures.py's units
-PARTS = {"place": ((496, 262), (50, 40, 252, 262)), "sound": ((496, 262), (580, 42, 1036, 146)),
-         "layers": ((496, 262), (598, 194, 1019, 263)), "home": ((496, 262), (598, 265, 1019, 334)),
-         "keys": ((1057, 262), (43, 392, 1061, 616))}
+# parts of the FM-1 from close by, for the page of the controls: how much is seen, width and height, in its middle what the
+# lamp is on, from x0, y0 to x1, y1, and how much less of that the light look has, where something else is close to it. In
+# tools/pictures.py's units
+PARTS = {"place": ((496, 262), (50, 40, 252, 262), 0), "sound": ((496, 262), (580, 42, 1036, 146), 0),
+         "layers": ((496, 262), (598, 194, 1019, 263), 6), "home": ((496, 262), (598, 265, 1019, 334), 6),
+         "keys": ((1057, 262), (43, 392, 1061, 616), 6)}
 FM1_AT = 764, 329, 360 / SCREEN[2]              # in fm1.png: the screen's corner, and pixels in a unit (pictures.front)
 FPS, SECONDS, STOP = 20, 104, 95               # the film: PLAY is pressed at its start and at STOP, and it goes out softly
 
@@ -47,7 +48,7 @@ def film(host, out):
                         "-map_metadata", "-1", str(out)], check=True)
 
 
-def part(fm1, size, lit, light):
+def part(fm1, size, lit, less, light):
     """one part of the FM-1 in the light of a lamp. For the dark look: on black, and what is round the part is nearly dark.
     For the light one: only the part, and where the lamp's light ends the page shows through"""
     x, y, k = FM1_AT
@@ -59,13 +60,13 @@ def part(fm1, size, lit, light):
         im = Image.new("L", (w, h))
         ImageDraw.Draw(im).rounded_rectangle((w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy), corner * k, fill=bright)
         return im.filter(ImageFilter.GaussianBlur(soft * k))
-    lamp = shine(*half, 26, 255, 6.5)
     x, y = round(middle[0] - w / 2), round(middle[1] - h / 2)
     im = fm1.crop((x, y, x + w, y + h))
     if light:
-        im.putalpha(lamp)
+        im.putalpha(shine(half[0] - less * k, half[1] - less * k, 18, 255, 3))
         return im
-    return Image.composite(im, Image.new("RGB", (w, h)), ImageChops.lighter(lamp, shine(w / 2 - 26 * k, h / 2 - 26 * k, 40, 30, 13)))
+    lamp, little = shine(*half, 26, 255, 6.5), shine(w / 2 - 26 * k, h / 2 - 26 * k, 40, 30, 13)
+    return Image.composite(im, Image.new("RGB", (w, h)), ImageChops.lighter(lamp, little))
 
 
 def pictures():
@@ -73,7 +74,7 @@ def pictures():
     whole = Image.open(IMG / "fm1.png").convert("RGB")
     fm1, webp = whole.crop(CROP), dict(quality=86, method=6)
     return [("fm1.webp", fm1.resize((WIDE, round(WIDE * fm1.height / fm1.width)), Image.LANCZOS), webp),
-            *((f"{name}{look}.webp", part(whole, *p, bool(look)), webp) for name, p in PARTS.items() for look in ("", "-light")),
+            *((f"{n}{look}.webp", part(whole, *p, bool(look)), webp) for look in ("", "-light") for n, p in PARTS.items()),
             ("share.jpg", Image.open(IMG / "hero.png").convert("RGB").resize((1200, 600), Image.LANCZOS), dict(quality=88)),
             ("icon.png", Image.open(IMG / "logo.png").convert("RGB").resize((96, 96), Image.LANCZOS), dict(optimize=True))]
 
