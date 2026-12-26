@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
+# check and start after fm1-base's tests/companion_test.py, Copyright (C) 2026 Henri David
 """What a computer can do with vellomir over USB (app.h APP_FILE_OBJS, APP_PARAMS), in the host simulator through
 fm1-base's tools/fm1_companion.py: every setting listed with its number and range, read and set; what is saved read as a
 file, sent back and taken; a damaged or older file does no harm. And MIDI messages that all come in the same moment.
@@ -55,11 +56,13 @@ link.run(40000)
 c.set(5, 100)
 check("the value it has already: there is nothing to save", *is_(link, "unsaved", 0))
 
-for place, value in enumerate((21, 42, 63)):           # a song's start: each place and its tempo, all at once
+for place, value in enumerate((21, 42, 63)):           # a song's start: each place, tempo and levels, all at once
     midi(link, 0xC0, place)
-    midi(link, 0xB0, 21, value)
+    for number in (21, *range(108, 114)):
+        midi(link, 0xB0, number, value)
 link.run(20)
 check("programs and controllers are taken in the order they came", *is_(link, "set.2", 70))
+check("and none is lost", c.get(range(15, 21)) == dict.fromkeys(range(15, 21), 50), c.get(range(15, 21)))
 c.set(1, 1)
 check("each place has its own", *is_(link, "set.2", 60))
 c.set(1, 0)

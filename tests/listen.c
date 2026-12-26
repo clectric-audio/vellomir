@@ -3,8 +3,9 @@
 /* Listens to recordings of vellomir (16-bit stereo WAVs from the host simulator) for docs/DESIGN.md's rule: left alone,
  * nothing in it stands out; touched, it answers at once.
  *
- *   listen calm FILE.wav FROM            from FROM seconds to the end: how much it moves, from minute to minute and from
- *                                        moment to moment; 1 when one of the limits below is passed
+ *   listen calm FILE.wav FROM [L O...]   from FROM seconds to the end: how much it moves, from minute to minute and from
+ *                                        moment to moment; 1 when one of the limits below is passed. With how loud it
+ *                                        should be, L, and each octave, O, as this prints them: how far off it is
  *   listen level FILE.wav FROM TO        how loud it is there
  *   listen differ A.wav B.wav FROM TO D  two recordings of the same music, one with a control used: how far apart they
  *                                        are there; 1 when under D dB
@@ -122,7 +123,7 @@ static void limit(const char *what, double v, double lo, double hi, const char *
     bad |= !ok;
 }
 
-static int calm(const char *path, double from)
+static int calm(const char *path, double from, int argc, char **should)
 {
     rec_t r = load(path);
     uint32_t a = (uint32_t)(from * 10.0), n = r.hops - a, i, minutes = n / 600u;
@@ -146,10 +147,16 @@ static int calm(const char *path, double from)
             if (all[k] > all[1] - 45.0 && all[k] > -75.0)
                 off = fmax(off, fabs(c[k] - all[k]));
     }
-    printf("%s: %.1f LUFS, colour", path, loud(&r, a, n));
+    printf("%s: LUFS, and each octave from 31 Hz in dB\n       %.1f", path, loud(&r, a, n));
     for (int k = 0; k < BANDS; k++)
-        printf(" %.0f", all[k]);
-    printf(" dB\n");
+        printf(" %.1f", all[k]);
+    printf("\n");
+    if (argc == 1 + BANDS) {
+        double far = fabs(loud(&r, a, n) - atof(should[0]));
+        for (int k = 0; k < BANDS; k++)
+            far = fmax(far, fabs(all[k] - atof(should[k + 1])));
+        limit("the approved sound: the farthest from it, in any octave", far, 0.0, 0.2, "dB");
+    }
     limit("ten seconds, the loudest against the softest", hi - lo, 0.3, 6.0, "LU");
     limit("the biggest change from ten seconds to the next ten", step, 0.0, 3.5, "LU");
     limit("a moment (0.4 s) over the ten seconds before it", up, 0.0, 6.5, "LU");
@@ -162,8 +169,8 @@ static int calm(const char *path, double from)
 
 int main(int argc, char **argv)
 {
-    if (argc == 4 && !strcmp(argv[1], "calm"))
-        return calm(argv[2], atof(argv[3]));
+    if (argc >= 4 && !strcmp(argv[1], "calm"))
+        return calm(argv[2], atof(argv[3]), argc - 4, argv + 4);
     if (argc == 5 && !strcmp(argv[1], "level")) {
         rec_t r = load(argv[2]);
         uint32_t a = (uint32_t)(atof(argv[3]) * 10.0), b = (uint32_t)(atof(argv[4]) * 10.0);
@@ -185,6 +192,6 @@ int main(int argc, char **argv)
         printf("  %s %-58s %7.2f dB (at least %s)\n", d >= atof(argv[6]) ? "ok  " : "FAIL", argv[3], d, argv[6]);
         return d < atof(argv[6]);
     }
-    fprintf(stderr, "listen calm FILE FROM | level FILE FROM TO | differ or between A B FROM TO DB\n");
+    fprintf(stderr, "listen calm FILE FROM [LUFS OCTAVE...] | level FILE FROM TO | differ or between A B FROM TO DB\n");
     return 2;
 }

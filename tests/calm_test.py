@@ -5,9 +5,10 @@
 answers at once.
     python3 tests/calm_test.py HOST_SIMULATOR LISTEN OUT_DIR [MINUTES]
 
-Each place is left alone for MINUTES (4) and listened to (tests/listen.c calm: its limits). Then the same music is played
-twice, once with one control used, and what comes right after is compared (listen differ; for the air, which never strikes,
-between the notes: listen between). The simulator plays the same music each time, so the difference is the control's."""
+Each place is left alone for MINUTES (4) and listened to (tests/listen.c calm: its limits, and the approved sound). Then the
+same music is played twice, once with one control used, and what comes right after is compared (listen differ; for the air,
+which never strikes, between the notes: listen between). The simulator plays the same music each time, so the difference is
+the control's."""
 import os
 import subprocess
 import sys
@@ -17,6 +18,11 @@ from pathlib import Path
 HOST, LISTEN, OUT = (str(Path(a).resolve()) for a in sys.argv[1:4])
 MINUTES = float(sys.argv[4]) if len(sys.argv) > 4 else 4
 START = 48                                              # seconds of music before anything is recorded or used
+# the sound as its owner has approved it (commit e1d59b6), each place left alone: LUFS, and each octave from 31 Hz in dB.
+# When it is meant to change, what this test prints goes here
+APPROVED = ["-17.4 -35.1 -20.8 -27.0 -27.3 -27.0 -29.9 -33.7 -38.8 -49.9 -59.9",
+            "-17.4 -38.6 -21.1 -27.3 -25.6 -24.9 -32.8 -38.0 -44.3 -53.6 -62.9",
+            "-16.3 -33.8 -19.8 -26.9 -26.0 -25.3 -29.6 -34.9 -38.5 -48.2 -58.5"]
 KNOB = {"TEMPO": "SELECT", "DRIFT": "ALGO", "NOTES": "K1", "TONE": "K2", "SPACE": "K3", "WEAR": "K4"}
 
 
@@ -39,7 +45,8 @@ def listen(*a):
 
 
 def alone(place):
-    return listen("calm", play(f"alone{place + 1}", place, [], [], MINUTES * 60 + 1), 0)
+    should = APPROVED[place].split() if MINUTES == 4 else []
+    return listen("calm", play(f"alone{place + 1}", place, [], [], MINUTES * 60 + 1), 0, *should)
 
 
 def used(case):
@@ -63,6 +70,7 @@ def cases():
             yield place, f"{name} off", [], [f"tap {button}"], 1.5, to + 3, least if name != "VOICE" else 0
         yield place, "a key", [], ["key 9 down 100"], 0.1, 0.9, 2
         yield place, "another place", [], [f"turn PRESET {1 if place < 2 else -1}"], 1, 6, 3
+    yield 0, "MASTER down", [], ["master 1000"], 0.1, 3, 20
 
 
 with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:

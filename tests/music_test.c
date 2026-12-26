@@ -1647,9 +1647,13 @@ static void test_saving(void)
         wrong += (fresh(1), mus_restore(broken, n), play(0.05), mus_view.kept) || mu_ask.seed[1] != mu_first_seed(1);
     }
     is("anything wrong in it: taken all the same", wrong, 0, 0);
-    turn(S_KEEP, 0);
+    memcpy(broken, to, n), memcpy(broken + n, to + n - 6u, 6), broken[14] = 25;
+    fresh(1), mus_restore(broken, n + 6u), play(0.05);
+    is("a note more than it can keep: notes kept", mus_view.kept, 0, 0);
+    fresh(1), mus_restore(to, n), play(0.1);         /* (KEEP is off: they are there, and melt away) */
+    is("KEEP off: notes kept", mus_view.kept, 24, 24);
+    is("    and saved: bytes", mus_store(to, sizeof to), 15, 15);
     fresh(1);
-    is("KEEP off: bytes", mus_store(to, sizeof to), 15, 15);
     is("as new: mus_seed", mus_seed(1), 0, 0);
     mus_new(4711);
     is("NEW with 4711", mus_seed(1), 4711, 4711);

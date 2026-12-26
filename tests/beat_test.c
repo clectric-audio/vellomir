@@ -321,7 +321,7 @@ static void beat(uint32_t env, const char *dir)
             middle(2000.0, 0.0), grain[wear] += (strength(work, 0.15, 0.3) - all) / 16.0;
         }
     }
-    check("the middle of a hat at wear 0, Hz", hz[0], 4000.0, 6500.0);
+    check("the middle of a hat at wear 0, Hz", hz[0], 5000.0, 6500.0);
     check("       at wear 1", hz[1], 2500.0, 0.85 * hz[0]);
     check("the worn sampler's grain in a kick (over 2 kHz) at wear 0, dB", grain[0], -60.0, -40.0);
     check("       at wear 1: more, and no fizz", grain[1], grain[0] + 2.0, -34.0);
@@ -693,8 +693,10 @@ static void air(uint32_t env, const char *dir)
     middle(BAND[env].lo, BAND[env].hi);
     check(BAND[env].say, strength(work, 0.0, 149.9) - all, -5.0, 0.0);
     check("how far a steady tone would stand out, dB", steady_tone(), 0.0, 3.0);
-    if (env < 2u)                        /* (the rain covers it) */
+    if (env < 2u) {                      /* (the rain covers it) */
         check("the hiss swells with each turn of the record by, dB", swell(), 0.3, 1.2);
+        check("       what is over 5 kHz, of the whole, dB", strength(work, 0.0, 149.9) - all, -12.7, -9.7);
+    }
     len = at(30.0);
     wav(dir, "air", env);
     for (int i = 0; i < 3; i++) {
