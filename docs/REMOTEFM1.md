@@ -30,7 +30,7 @@ display, its pads' parameters) need more in fm1-base's `.rfm1` first.
 1. Put everything right first. The file names its commit as its source, and RemoteFM1 reads the card's words and picture
    from that commit. So all of it is on the branch `main` by then. The repository is public, and so is the site
    (`docs/`): the card links to it, and a screen reader gets its words from there (`docs/words`, `app/words.tsv`).
-2. On GitHub: Actions, "release", "Run workflow", with the new version, like 0.1.0. It builds the file from the newest
+2. On GitHub: Actions, "release", "Run workflow", with the new version, like 1.0.0. It builds the file from the newest
    commit and runs every test, then leaves a draft of the release with the file in it. The file is there twice: with the
    version in its name, and as `vellomir.rfm1`, which the site's Download button asks for. Only the project's own people
    see a draft. When a step fails, publish nothing: put it right and run it again.
@@ -38,12 +38,12 @@ display, its pads' parameters) need more in fm1-base's `.rfm1` first.
    PLAY, the knobs, the keys, a layer's button held, the skin; then load the page again: the settings are still there.
    The same on a phone.
 4. Publish the draft, not as a pre-release, but as the latest release: that is the one that the Download button gets.
-   This makes the tag, `v0.1.0`, on the commit that the file names.
+   This makes the tag, `v1.0.0`, on the commit that the file names.
 
 A file that is public is never changed. RemoteFM1 does not take another file with the same version, so what is wrong in
-0.1.0 is put right in 0.1.1.
+1.0.0 is put right in 1.0.1.
 
-    tools/release.sh 0.1.0                      # the same on a computer, up to app/build/release/vellomir-0.1.0.rfm1
+    tools/release.sh 1.0.0                      # the same on a computer, up to app/build/release/vellomir-1.0.0.rfm1
 
 ## Being listed
 
@@ -52,7 +52,7 @@ A file that is public is never changed. RemoteFM1 does not take another file wit
    release's `.rfm1`, the one with the version; most other answers are in `RemoteFM1Metadata.json`. The card's picture
    goes in as a link, or `docs/img/card.png` is dropped on the description's box. The maintainer tries the file and
    decides.
-2. From then on a newer release is taken by itself, every night: one that is not a pre-release, with a tag like `v0.1.1`
+2. From then on a newer release is taken by itself, every night: one that is not a pre-release, with a tag like `v1.0.1`
    (no beta or test in it) and the same version in the file. When the file does not load and play there, the one before
    it stays.
 

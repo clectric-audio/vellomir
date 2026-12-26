@@ -9,7 +9,7 @@ name: release
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "The new version, like 0.1.0", required: true }
+      version: { description: "The new version, like 1.0.0", required: true }
 permissions: {}                                             # each job has its own
 concurrency: release
 env:

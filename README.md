@@ -14,7 +14,7 @@ It is made to be left alone. Every knob and button answers at once; let go, and 
 file there, drop it on [remotefm1.com](https://remotefm1.com) and press PLAY. RemoteFM1 is the FM-1 in a browser, on a
 phone or in a music program.
 
-**This is an early version. There is no package to install on an FM-1 itself yet.**
+**There is no package to install on an FM-1 itself yet.**
 
 ## Playing it
 
