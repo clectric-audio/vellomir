@@ -1373,8 +1373,8 @@ static void sc_picture(uint32_t ms)
     sc.dt = fm_minf((float)(ms - sc.ms) / 1000.0f, 0.25f);
     sc.ms = ms;
     sc.n++;
-    if (sc.logo && ms - sc.logo < SC_LOGO_MS) {
-        t = (float)(ms - sc.logo) / 1000.0f;
+    if (sc.logo && (int32_t)(ms - sc.logo) < (int32_t)SC_LOGO_MS) {       /* (signed: sc.logo can be 1 ahead of ms) */
+        t = fm_maxf((float)(int32_t)(ms - sc.logo), 0.0f) / 1000.0f;
         sc_logo_knobs(3, t);             /* (the fourth shows no pointer: nothing of it moves) */
         sc_logo_facets(1, 9, 0, t);
         sc.faded = ms;
