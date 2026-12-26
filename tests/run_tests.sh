@@ -46,6 +46,7 @@ installs() {                                        # an FM-1 takes the package:
     done
 }
 
+run addresses tests/addresses.sh
 run licences licences
 run made-files "$PY" tools/settings_doc.py --check
 run logo "$PY" tools/logo.py --check

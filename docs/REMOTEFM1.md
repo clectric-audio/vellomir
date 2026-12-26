@@ -48,9 +48,10 @@ services that list firmwares what the `.fwsc` is and has (fm1-base, `docs/FIRMWA
 4. Publish the draft: under Releases, open it to edit, and press "Publish release". Not as a pre-release, but as the
    latest release: that is the one that the site's download buttons get. This makes the tag, `v1.1.0`, on the commit
    that the files name.
-5. Then merge the pull request, with a merge commit, so that the files' commit is on `main` too. The site goes live with
-   it. Never the other way round: its buttons would ask for files that nobody can get yet. Then look at the site, and
-   download both files from it.
+5. Then merge the pull request, with a merge commit, so that the files' commit is on `main` too: with git and not on
+   GitHub, which would put the address of whoever is signed in on it ([CLAUDE.md](../CLAUDE.md) has the commands). The
+   site goes live with it. Never the other way round: its buttons would ask for files that nobody can get yet. Then look
+   at the site, and download both files from it.
 
 Claude does this, all but the fourth step: the owner publishes ([CLAUDE.md](../CLAUDE.md)). And only the owner can try
 it on a real FM-1.
