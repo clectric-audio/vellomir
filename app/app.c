@@ -13,6 +13,7 @@
 #include "sound.c"
 #include "music.c"
 #include "scene.c"
+#include "keys.c"
 _Static_assert(APP_BLOCK <= 2u * HN, "sound.c makes 2 * HN frames at most in one go");
 
 /* --------------------------------------------------------------- settings --- */
@@ -579,7 +580,7 @@ static void input(void)
         }
     button_held();
     touch_poll();                            /* the sensed keys' presses, velocities and pressure */
-    keys = touch_keys();
+    keys = keys_down(touch_keys(), ui.keys);
     for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(ui.keys & bit)) {

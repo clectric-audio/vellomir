@@ -25,8 +25,8 @@ if c.get("link") or c.get("ble_stack") == "own":
 PY
 }
 part() {                                            # one of the app's parts on its own: tests/NAME_test.c
-    cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include \
-        -o "$OUT/$1_test" "tests/$1_test.c" -lm
+    cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include -I$BASE/lib \
+        -I$BASE/bsp/chip -I$BASE/bsp/boards/fm1 -o "$OUT/$1_test" "tests/$1_test.c" -lm
     mkdir -p "$OUT/$1"
     "$OUT/$1_test" "$OUT/$1"
 }
@@ -42,6 +42,7 @@ cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
 mkdir -p $OUT/controls
 run sound part sound &
 run beat part beat &
+run keys part keys &
 run music part music &
 run controls "$HOST" app/tests/controls.txt $OUT/controls &
 run settings-file "$PY" app/tests/companion_test.py "$HOST" $OUT/settings &

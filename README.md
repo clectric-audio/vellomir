@@ -90,7 +90,7 @@ On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on
 | `app/sound.c`, `app/beat.c` | The instruments, the drums, the room, the mix |
 | `app/music.c` | The clock and the composer |
 | `app/scene.c`, `app/logo.h` | The screen |
-| `app/app.c`, `app/app.h` | Knobs, buttons, keys, lights, MIDI in, saving |
+| `app/app.c`, `app/keys.c`, `app/app.h` | Knobs, buttons, keys, lights, MIDI in, saving |
 | `app/fm1.toml`, `app/words.tsv` | Build settings (the build makes `firmware.json` from them); how a screen reader says what the app tells it |
 | `app/tests/`, `tests/` | The tests |
 | `tools/` | The logo, the pictures, the settings' list, the site's pictures and film, a release's file |
