@@ -33,8 +33,9 @@ a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--fa
 a:hover { color: #FFF }
 :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px }
 
-header { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: start; gap: 1.5rem 3rem }
-.wordmark { width: clamp(10rem, 20vw, 17rem); height: auto; display: block }
+header { display: flex; flex-flow: row-reverse wrap; align-items: start; gap: 1.5rem 3rem }
+header div { flex: 1 1 16rem }
+.wordmark { width: clamp(10rem, 20vw, 17rem); max-width: 100%; height: auto; display: block }
 h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; margin-bottom: .5em }
 p, dd { text-wrap: pretty }
 
@@ -44,8 +45,8 @@ main { width: 100%; max-width: 114rem; margin: auto; display: grid; grid-templat
 .keys { grid-area: 2 / 1 / 3 / 3 }
 section img { display: block; width: 100%; height: auto; margin-bottom: 1rem }
 h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 500; color: var(--face); margin-bottom: .5em }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: .35em 1em; max-width: 36rem }
-dt { font-size: .8125em; line-height: 1.85; font-weight: 700; letter-spacing: .08em; color: #FFF0E2 }
+dl { display: grid; grid-template-columns: fit-content(33%) 1fr; align-items: baseline; gap: .35em .9em; max-width: 36rem }
+dt { font-size: .8125em; font-weight: 700; letter-spacing: .08em; color: #FFF0E2 }
 dl + p { margin-top: .75em; max-width: 36rem }
 
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; font-size: .9375rem; color: #DFA184 }
@@ -56,7 +57,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .key:active { transform: translateY(2px); box-shadow: inset 0 1px #C08573, 0 1px 0 #4A241B }
 
 @media (max-width: 64rem) { main { grid-template-columns: repeat(2, 1fr) } .keys { grid-area: 3 / 1 / 4 / 3 } }
-@media (max-width: 38rem) { header { flex-direction: column } header a { align-self: end } .wordmark { width: 11rem } main { display: block } section + section { margin-top: 2.5rem } }
+@media (max-width: 38rem) { .wordmark { width: 11rem } main { display: block } section + section { margin-top: 2.5rem } }
 @media (forced-colors: active) { .key { border: 1px solid } }
 </style>
 
@@ -70,7 +71,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 
 <main>
   <section>
-    <img src="../site/place.webp" width="940" height="496" alt="Four knobs, at the upper left of the FM-1.">
+    <img src="../site/place.webp" width="940" height="496" alt="Four knobs at the upper left of the FM-1: LEVEL and TEMPO, below them PLACE and DRIFT.">
     <h2>Where you are</h2>
     <dl>
       <dt>PLACE</dt><dd>One of three places. Each keeps its own settings.</dd>
@@ -96,28 +97,29 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
       <dt>BEAT</dt><dd>The drums.</dd>
       <dt>BASS</dt><dd>The bass.</dd>
       <dt>PAD</dt><dd>Held chords.</dd>
-      <dt>LOOPS</dt><dd>Small tunes, each of another length.</dd>
-      <dt>VOICE</dt><dd>A far voice, without words.</dd>
-      <dt>AIR</dt><dd>The dust on the record, and the air around it.</dd>
+      <dt>LOOPS</dt><dd>Loops of one to three notes, all of different lengths.</dd>
+      <dt>VOICE</dt><dd>Now and then a far voice, without words.</dd>
+      <dt>AIR</dt><dd>Dust on the record, and the wind, the room or the rain around it.</dd>
     </dl>
-    <p>Tap one, and it goes or comes back. Hold it and turn NOTES for how loud it is.</p>
+    <p>Tap one to take it away or bring it back.</p>
   </section>
   <section>
-    <img src="../site/home.webp" width="940" height="496" alt="Six more buttons, in the row below. PLAY is lit.">
+    <img src="../site/home.webp" width="940" height="496" alt="Six more buttons, in the row below: HOME, SAVE, PULSE, NEW, PLAY and KEEP. PLAY is lit.">
     <h2>Start, change, come back</h2>
     <dl>
       <dt>PLAY</dt><dd>Starts and stops, softly.</dd>
       <dt>NEW</dt><dd>New loops, bass and beat in the same place.</dd>
-      <dt>SAVE</dt><dd>What you hear now is the place's home.</dd>
+      <dt>SAVE</dt><dd>Keeps the place as you have set it: its home from now on.</dd>
       <dt>HOME</dt><dd>Back home, in one press.</dd>
     </dl>
+    <p>PULSE and KEEP are for the keys.</p>
   </section>
   <section class="keys">
     <img src="../site/keys.webp" width="2003" height="496" alt="The keys, 27 in two rows along the bottom. The ones that sound are lit.">
     <h2>Play along</h2>
     <dl>
       <dt>The keys</dt><dd>Every key finds a note that fits. What you play comes round again, softer each time, until it is gone.</dd>
-      <dt>KEEP</dt><dd>What you play comes round without fading.</dd>
+      <dt>KEEP</dt><dd>What you play comes round without fading, until you press HOME.</dd>
       <dt>PULSE</dt><dd>Keys that you hold repeat in time.</dd>
       <dt>OCT- OCT+</dt><dd>Above the keys, on the left: an octave down or up.</dd>
     </dl>
@@ -125,6 +127,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 </main>
 
 <footer>
-  <p>These are the names that RemoteFM1 shows. <a href="https://github.com/clectric-audio/vellomir#playing-it">The README has the rest</a>.</p>
+  <p>These are the names that RemoteFM1 shows. <a href="https://github.com/clectric-audio/vellomir#playing-it">More about playing vellomir</a>.</p>
   <a class="key" href="../">Back</a>
 </footer>
