@@ -1144,7 +1144,7 @@ static void test_change(void)
         check("    the loudest", hi, -1.0f, 5.0f);
         check("    the first of what glides is nine tenths there after, s", first, 1.2f, 3.0f);
         check("    the last", last, 1.2f, 3.0f);
-        dust = fmaxf(dust, clicks(17.0f, 19.8f));      /* (and the next one's rain) */
+        dust = fmaxf(dust, clicks(17.0f, 19.8f));      /* (and the next one's air) */
         check(SAY("    over 6 kHz, dB (before and after: %.0f)", dust), clicks(11.0f, 17.0f), -200.0f,
               fmaxf(dust + 3.0f, -50.0f));
         keep(SAY("change%u", env + 1u));

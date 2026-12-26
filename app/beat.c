@@ -332,13 +332,13 @@ static void beat_render(float *l, float *r, float *far, uint32_t n)
 typedef struct {
     float hz, q, loud, rumble;
     float roam, swell, every;            /* how far the band moves, octaves; its loudness, dB; about how often, s */
-    uint32_t grains;                     /* 1: it is made of small drops */
-    float drops;                         /* nearer ones, a second */
+    uint32_t grains;                     /* 1: it is made of small grains */
+    float pings;                         /* short soft rings in it, a second */
 } ar_outside_t;
 static const ar_outside_t AR_OUTSIDE[ENVS] = {
-    {290, 1.2f, 0.0400f, 0.0400f, 0.6f, 3, 12, 0, 0},         /* wind over a wide open place */
-    {105, 1.4f, 0.079f, 0.033f, 0.2f, 1, 15, 0, 0},           /* a quiet, warm room */
-    {1900, 0.5f, 0.0255f, 0.058f, 0.1f, 0.7f, 20, 1, 1.8f},   /* soft, steady rain */
+    {290, 1.2f, 0.0400f, 0.0400f, 0.6f, 3, 12, 0, 0},         /* low; it moves the most */
+    {105, 1.4f, 0.079f, 0.033f, 0.2f, 1, 15, 0, 0},           /* the lowest, nearly still */
+    {1900, 0.5f, 0.0255f, 0.058f, 0.1f, 0.7f, 20, 1, 1.8f},   /* high and even, in small grains */
 };
 
 /* a slow wandering between -1 and 1 that never repeats: a new aim now and then, followed softly */
@@ -352,7 +352,7 @@ static float ar_wander(ar_wander_t *w, float dt, float every)
     return w->now += (w->lag - w->now) * dt;
 }
 
-typedef struct { bt_filt_t f; float low, grain; ar_wander_t hz, loud, gust; } ar_ear_t;
+typedef struct { bt_filt_t f; float low, grain; ar_wander_t hz, loud, quick; } ar_ear_t;
 typedef struct { float u, v, c, s, up, rise, rise_by, l, r; uint32_t left; } ar_ping_t;     /* a short soft ring */
 typedef struct { float at, hz, loud; uint32_t turns, of; } ar_spot_t;     /* it ticks once a turn, so many more times */
 #define AR_PINGS 8u
@@ -364,7 +364,7 @@ static struct {
     float here[ENVS];                    /* how much of each outside is there: 0..1 */
     ar_ear_t ear[ENVS][2];
     ar_wander_t dust;
-    float due, drop_due;                 /* how much chance is left until the next tick, the next drop */
+    float due, ping_due;                 /* how much chance is left until the next tick, the next ping */
     ar_spot_t spot[AR_SPOTS];
     ar_ping_t ping[AR_PINGS];
 } ar;
@@ -418,13 +418,13 @@ static void ar_bed(float *to, uint32_t side, uint32_t n, float dt, float hiss)
         bt_filt_t f;
         if (ar.here[i] <= 0.0f)
             continue;
-        loud = ar_wander(&a->loud, dt, o->every) + 0.4f * ar_wander(&a->gust, dt, 0.15f * o->every);
+        loud = ar_wander(&a->loud, dt, o->every) + 0.4f * ar_wander(&a->quick, dt, 0.15f * o->every);
         loud = fm_sqrtf(ar.here[i]) * fm_db2lin(o->swell * loud);
         rumble = loud * o->rumble, loud *= o->loud;
         bt_filt_set(&a->f, BT_BAND, o->hz * fm_exp2f(o->roam * ar_wander(&a->hz, dt, o->every)), o->q);
         f = a->f;
         for (uint32_t k = 0; k < n; k += BT_N, g = to_g) {
-            if (o->grains)               /* one falls in every step or two, some of them larger, and dies away */
+            if (o->grains)               /* one comes in every step or two, some of them larger, and dies away */
                 to_g = 0.05f + g * 0.72f + 0.95f * fm_maxf(bt_rand() - 0.2f, 0.0f);
             by = (to_g - g) * (1.0f / (float)BT_N);
             for (uint32_t j = k; j < k + BT_N; j++) {
@@ -481,12 +481,12 @@ static void air_render(float *l, float *r, uint32_t n)
     ar_bed(l, 0, n, dt, hiss);
     ar_bed(r, 1, n, dt, hiss);
     ar_dust(dt);
-    ar.drop_due -= dt * AR_OUTSIDE[snd.env].drops;
-    if (ar.drop_due <= 0.0f) {
+    ar.ping_due -= dt * AR_OUTSIDE[snd.env].pings;
+    if (ar.ping_due <= 0.0f) {
         x = ar_any();
         x = 0.022f * ar.here[snd.env] * fm_db2lin(-18.0f * (1.0f - x * x));
         ar_ping(1150.0f * fm_exp2f(0.8f * bt_rand()), 20.0f + 8.0f * bt_rand(), 0.7f, x, bt_rand(), 0.25f);
-        ar.drop_due = ar_wait();
+        ar.ping_due = ar_wait();
     }
     ar_pings(l, r, n);
 }
@@ -498,5 +498,5 @@ static void beat_init(void)
     ar.seed[0] = 0x3C6EF372u, ar.seed[1] = 0xDAA66D2Bu;
     ar.wear = snd.wear;
     ar.here[snd.env] = 1.0f;
-    ar.due = ar.drop_due = 1.0f;
+    ar.due = ar.ping_due = 1.0f;
 }
