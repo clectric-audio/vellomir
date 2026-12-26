@@ -35,14 +35,12 @@ none of fm1-base's fonts.
 
 ## What stays out
 
-The fm1-base checkout holds two optional parts that must stay off in `app/fm1.toml`. `tests/run_tests.sh` checks it.
+The fm1-base checkout holds three optional parts that must stay off in `app/fm1.toml`. `tests/run_tests.sh` checks it.
 
 - `link = true`: Ableton Link, GPL-3.0-only.
 - `ble_stack = "own"`: its radio data was recorded from firmware published in fm1_open.
-
-A package for the FM-1 is built without Bluetooth (`--no-ble`), so JieLi's Bluetooth libraries stay out as well. The
-SDK says Apache-2.0 for them too, but one of them, `btstack.a`, looks like BlueKitchen's BTstack, whose own licence
-allows no commercial use. Bluetooth can go in once that is clear.
+- `ble = true`: JieLi's Bluetooth libraries. The SDK says Apache-2.0 for them too, but one of them, `btstack.a`, looks
+  like BlueKitchen's BTstack, whose own licence allows no commercial use. Bluetooth can go in once that is clear.
 
 The emulator's optional voice (fm1-reader's eSpeak NG, GPL-3.0-or-later) is not used either. A separate checkout of
 fm1-reader would be needed for it.

@@ -37,14 +37,14 @@ mv "$B/vellomir-$V.rfm1" "$RFM1"
 node app/tests/remote_test.mjs "$RFM1"
 [ -z "$CHECK" ] || "$PY" -I "$CHECK" "$RFM1"
 
-"$PY" fm1-base/tools/build.py app --no-ble --release "$V"
+"$PY" fm1-base/tools/build.py app --release "$V"
 ID=$(sed -n 's/^#define FELUCCA_ID "\(.*\)"$/\1/p' app/app.h)       # (the number that the firmware itself gives)
 "$PY" fm1-base/tools/fm1pkg_make.py $B/vellomir.bin $B/loader/ota.bin "$FWSC" --product "$ID"
 for t in "ota $FWSC fm1-base/web/m-bootloader/fm1-uboot-2.4.fwsc" "ldr $B/tests/old.fwsc $FWSC"; do
     set -- $t                                                       # (tests/run_tests.sh, with this very file)
     $B/tests/$1_test "$2" "$3" >$B/install.log || { cat $B/install.log; echo "an FM-1 does not take it"; exit 1; }
 done
-cp $B/firmware-usb.json $NEW/firmware.json
+cp $B/firmware.json $NEW/
 {
     echo "vellomir $V, the file for an FM-1 (vellomir-$V.fwsc): the licences and the notices of what is in it."
     echo "Its source is https://github.com/clectric-audio/vellomir, commit $(git rev-parse HEAD), with its submodules."

@@ -36,6 +36,11 @@ services that list firmwares what the `.fwsc` is and has (fm1-base, `docs/FIRMWA
 1. Put everything right first. The files name their commit as their source, and RemoteFM1 reads the card's words and
    picture from that commit. So all of it is on the branch `main` by then. The repository is public, and so is the site
    (`docs/`): the card links to it, and a screen reader gets its words from there (`docs/words`, `app/words.tsv`).
+
+   Only a site that asks for a file which no release has yet goes to `main` last, or its button leads nowhere until the
+   release is public. Its pull request stays open meanwhile: pick its branch under "Run workflow", do all the steps,
+   and then merge it, with a merge commit, so that the files' commit is on `main` too. 1.1.0 is such a release: it is
+   the first with a file for an FM-1.
 2. On GitHub: Actions, "release", "Run workflow", with the new version, like 1.1.0. It builds the files from the newest
    commit and runs every test of them, then leaves a draft of the release with the files in it. Only the project's own
    people see a draft. When a step fails, publish nothing: put it right and run it again.

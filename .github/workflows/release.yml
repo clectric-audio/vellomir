@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NOTES: |
-            **For the FM-1:** `vellomir.fwsc`. Put it on with [RemoteFM1's installer](https://remotefm1.com/installer/).
+            **For the FM-1:** `vellomir.fwsc`. Put it on with [RemoteFM1's installer](https://remotefm1.com/installer/), under "Install a package file from here". The [README](https://github.com/clectric-audio/vellomir#readme) says how to put the next version on, and how to go back.
 
             **For RemoteFM1:** `vellomir.rfm1`. Drop it on [remotefm1.com](https://remotefm1.com) to play.
         run: |

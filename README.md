@@ -14,7 +14,10 @@ It is made to be left alone. Every knob and button answers at once; let go, and 
 
 **To put it on an FM-1,** download `vellomir.fwsc` there, or from the
 [newest release](https://github.com/clectric-audio/vellomir/releases/latest), and put it on with
-[RemoteFM1's installer](https://remotefm1.com/installer/).
+[RemoteFM1's installer](https://remotefm1.com/installer/): at the bottom of that page, under "Install a package file
+from here". That page does not know vellomir, and at first refuses to put anything over it. For the way back to
+RemoteFM1, or for the next version, press "Install RemoteFM1" once and tick the box that appears. Then press it again
+to go back, or install the new file as before.
 
 **To play it without an FM-1,** download `vellomir.rfm1`, drop it on [remotefm1.com](https://remotefm1.com) and press
 PLAY. RemoteFM1 is the FM-1 in a browser, on a phone or in a music program.
@@ -88,9 +91,10 @@ The package for an FM-1 itself is built on Linux (x86-64), with JieLi's compiler
 line gets them: about 30 MB to download, 170 MB on the disk. Once they are there, the tests build the package too:
 
     fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
-    python3 fm1-base/tools/build.py app --no-ble    # app/build/vellomir-usb.fwsc
+    python3 fm1-base/tools/build.py app         # the package: app/build/vellomir.fwsc
 
-`--no-ble` leaves Bluetooth out, for now: [LICENSING.md](LICENSING.md) says why.
+For a package that you built yourself, RemoteFM1's installer ends with "installed, but the device reports FM-1_565". It
+is installed. Bluetooth is not in it, for now: [LICENSING.md](LICENSING.md) says why.
 
 ## What is where
 

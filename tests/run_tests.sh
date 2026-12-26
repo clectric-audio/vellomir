@@ -8,8 +8,8 @@ set -e
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
 BASE=fm1-base
-HOST=app/build/host/vellomir_host
 OUT=app/build/tests
+HOST=$OUT/radio/build/host/vellomir_host
 rm -rf "$OUT"
 mkdir -p "$OUT"
 run() {                                             # run NAME COMMAND...: its output only when it fails
@@ -20,9 +20,16 @@ licences() {                                        # LICENSING.md: the opt-in p
     "$PY" - <<'PY'
 import sys, tomllib
 c = tomllib.load(open("app/fm1.toml", "rb"))
-if c.get("link") or c.get("ble_stack") == "own":
-    sys.exit('app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open')
+if c.get("link") or c.get("ble_stack") == "own" or c.get("ble"):
+    sys.exit('app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open; '
+             "ble = true links JieLi's Bluetooth libraries")
 PY
+}
+radio() {                                           # a simulator with Bluetooth (it has none of JieLi's code), for the
+    mkdir -p $OUT/radio                             # tests: what the app does with it stays right until it can go in
+    cp app/*.[ch] app/*.tsv $OUT/radio
+    sed 's/^\(ble[_a-z]* *= *\)false/\1true/' app/fm1.toml >$OUT/radio/fm1.toml
+    "$PY" $BASE/tools/build.py $OUT/radio --host
 }
 part() {                                            # one of the app's parts on its own: tests/NAME_test.c
     cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include -I$BASE/lib \
@@ -44,7 +51,9 @@ run made-files "$PY" tools/settings_doc.py --check
 run logo "$PY" tools/logo.py --check
 run pictures "$PY" tools/pictures.py --check
 run site "$PY" tools/site.py --check
-run host-build "$PY" $BASE/tools/build.py app --host
+run host-build "$PY" $BASE/tools/build.py app --host &
+run host-radio radio &
+wait
 cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
 # (each writes to a folder of its own, so they run side by side)
 mkdir -p $OUT/controls
@@ -69,12 +78,12 @@ else
 fi
 wait
 if [ -n "$JIELI_TOOLCHAIN" ] || [ -d $BASE/.toolchain/jieli ]; then
-    run fm1-build "$PY" $BASE/tools/build.py app --no-ble
-    run fm1-install installs app/build/vellomir-usb.fwsc
+    run fm1-build "$PY" $BASE/tools/build.py app
+    run fm1-install installs app/build/vellomir.fwsc
 else
     skipped="$skipped (the package for an FM-1 SKIPPED: no JieLi compiler)"
 fi
 run screen "$PY" tests/scene_test.py "$HOST" $OUT/screen
-run calm "$PY" tests/calm_test.py "$HOST" $OUT/listen $OUT/calm
+run calm "$PY" tests/calm_test.py app/build/host/vellomir_host $OUT/listen $OUT/calm
 if [ -f $OUT/failed ]; then echo "FAILED$skipped"; exit 1; fi
 echo "all passed$skipped"
