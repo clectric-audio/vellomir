@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MPL-2.0
+# vellomir's words for a screen reader (fm1-reader): the text the app says <TAB> how to say it. None of it is on the
+# FM-1's screen. A build puts them into a file in app/web/words, whose name changes when they do. The address is the
+# site's (docs/): copy each new file to docs/words, and leave the old ones there, as every version asks for its own.
+# url: https://vellomir.clectric.audio/words/
+BLE	Bluetooth
+TEMPO #	tempo, # beats a minute

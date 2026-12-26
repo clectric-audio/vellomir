@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0
+     Copyright (C) 2026 clectric.audio
+     vellomir's controls, https://vellomir.clectric.audio/controls/. tools/site.py makes the pictures and checks the names -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vellomir: the controls</title>
+<meta name="description" content="What the knobs, buttons and keys do in vellomir, slow music for the FM-1.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://vellomir.clectric.audio/controls/">
+<link rel="icon" href="../site/icon.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../img/card.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="vellomir: the controls">
+<meta property="og:description" content="What the knobs, buttons and keys do.">
+<meta property="og:url" content="https://vellomir.clectric.audio/controls/">
+<meta property="og:image" content="https://vellomir.clectric.audio/site/share.jpg">
+<meta property="og:image:alt" content="vellomir, and an orange FM-1">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* the same look as ../index.html */
+:root { --lit: #FFC9A6; --face: #EC7840; --edge: clamp(1.25rem, 4vw, 3.5rem) }
+* { box-sizing: border-box; margin: 0 }
+body {
+  min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; gap: 2rem;
+  padding: var(--edge) var(--edge) 1.5rem; background: #000; color: var(--lit);
+  font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--face) }
+a:hover { color: #FFF }
+:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px }
+
+header { display: flex; flex-flow: row-reverse wrap; align-items: start; gap: 1.5rem 3rem }
+header div { flex: 1 1 16rem }
+.wordmark { width: clamp(10rem, 20vw, 17rem); max-width: 100%; height: auto; display: block }
+h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; margin-bottom: .5em }
+p, dd { text-wrap: pretty }
+
+/* the FM-1's parts, about where they are on it. The gap is a part of the width, so that the pictures in a row stay as high
+   as each other (tools/site.py: PARTS) */
+main { width: 100%; max-width: 114rem; margin: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 4% }
+.keys { grid-area: 2 / 1 / 3 / 3 }
+section img { display: block; width: 100%; height: auto; margin-bottom: 1rem }
+h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 500; color: var(--face); margin-bottom: .5em }
+dl { display: grid; grid-template-columns: fit-content(33%) 1fr; align-items: baseline; gap: .35em .9em; max-width: 36rem }
+dt { font-size: .8125em; font-weight: 700; letter-spacing: .08em; color: #FFF0E2 }
+dl + p { margin-top: .75em; max-width: 36rem }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; font-size: .9375rem; color: #DFA184 }
+.key {
+  font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; padding: .5em .8em; border-radius: .5em;
+  color: #FFF0E2; background: linear-gradient(#935B4E, #824A3F); box-shadow: inset 0 1px #C08573, 0 3px 0 #4A241B;
+}
+.key:active { transform: translateY(2px); box-shadow: inset 0 1px #C08573, 0 1px 0 #4A241B }
+
+@media (max-width: 64rem) { main { grid-template-columns: repeat(2, 1fr) } .keys { grid-area: 3 / 1 / 4 / 3 } }
+@media (max-width: 38rem) { .wordmark { width: 11rem } main { display: block } section + section { margin-top: 2.5rem } }
+@media (forced-colors: active) { .key { border: 1px solid } }
+</style>
+
+<header>
+  <a href="../"><img class="wordmark" src="../img/vellomir.svg" width="1110" height="420" alt="vellomir, by clectric.audio"></a>
+  <div>
+    <h1>The controls</h1>
+    <p>All it needs is PLAY. The rest is for when you want a hand in it.</p>
+  </div>
+</header>
+
+<main>
+  <section>
+    <img src="../site/place.webp" width="940" height="496" alt="Four knobs at the upper left of the FM-1: LEVEL and TEMPO, below them PLACE and DRIFT.">
+    <h2>Where you are</h2>
+    <dl>
+      <dt>PLACE</dt><dd>One of three places. Each keeps its own settings.</dd>
+      <dt>TEMPO</dt><dd>How fast it goes.</dd>
+      <dt>DRIFT</dt><dd>How far it strays by itself before it comes back.</dd>
+      <dt>LEVEL</dt><dd>How loud it is.</dd>
+    </dl>
+  </section>
+  <section>
+    <img src="../site/sound.webp" width="940" height="496" alt="Four knobs in a row, at the upper right.">
+    <h2>How it sounds</h2>
+    <dl>
+      <dt>NOTES</dt><dd>How much is going on.</dd>
+      <dt>TONE</dt><dd>From dark to light.</dd>
+      <dt>SPACE</dt><dd>From close to far away.</dd>
+      <dt>WEAR</dt><dd>From a new record to an old one.</dd>
+    </dl>
+  </section>
+  <section>
+    <img src="../site/layers.webp" width="940" height="496" alt="Six buttons in a row, below these knobs. All six are lit.">
+    <h2>What plays</h2>
+    <dl>
+      <dt>BEAT</dt><dd>The drums.</dd>
+      <dt>BASS</dt><dd>The bass.</dd>
+      <dt>PAD</dt><dd>Held chords.</dd>
+      <dt>LOOPS</dt><dd>Loops of one to three notes, all of different lengths.</dd>
+      <dt>VOICE</dt><dd>Now and then a far voice, without words.</dd>
+      <dt>AIR</dt><dd>Dust on the record, and the wind, the room or the rain around it.</dd>
+    </dl>
+    <p>Tap one to take it away or bring it back.</p>
+  </section>
+  <section>
+    <img src="../site/home.webp" width="940" height="496" alt="Six more buttons, in the row below: HOME, SAVE, PULSE, NEW, PLAY and KEEP. PLAY is lit.">
+    <h2>Start, change, come back</h2>
+    <dl>
+      <dt>PLAY</dt><dd>Starts and stops, softly.</dd>
+      <dt>NEW</dt><dd>New loops, bass and beat in the same place.</dd>
+      <dt>SAVE</dt><dd>Keeps the place as you have set it: its home from now on.</dd>
+      <dt>HOME</dt><dd>Back home, in one press.</dd>
+    </dl>
+    <p>PULSE and KEEP are for the keys.</p>
+  </section>
+  <section class="keys">
+    <img src="../site/keys.webp" width="2003" height="496" alt="The keys, 27 in two rows along the bottom. The ones that sound are lit.">
+    <h2>Play along</h2>
+    <dl>
+      <dt>The keys</dt><dd>Every key finds a note that fits. What you play comes round again, softer each time, until it is gone.</dd>
+      <dt>KEEP</dt><dd>What you play comes round without fading, until you press HOME.</dd>
+      <dt>PULSE</dt><dd>Keys that you hold repeat in time.</dd>
+      <dt>OCT- OCT+</dt><dd>Above the keys, on the left: an octave down or up.</dd>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <p>These are the names that RemoteFM1 shows. <a href="https://github.com/clectric-audio/vellomir#playing-it">More about playing vellomir</a>.</p>
+  <a class="key" href="../">Back</a>
+</footer>

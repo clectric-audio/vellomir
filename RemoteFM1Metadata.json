@@ -1,0 +1,40 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Quixotic7/RemoteFM1FW/main/docs/RemoteFM1Metadata.schema.json",
+  "schema": 1,
+  "card": {
+    "tag": "Slow generative music for any room",
+    "what": "Press PLAY, and vellomir makes slow music that never comes round twice: dusty half-time drums, deep bass, held chords, a far voice and drifting loops. The PLACE knob (PRESETS on an FM-1) takes you to three different places. Every knob and button answers at once. Leave it alone and it melts into the room. Play along, and what you play stays in the air for a while. It follows a MIDI clock and sends its notes out. The screen shows shape and movement, never words.",
+    "category": "Groovebox",
+    "site": "https://vellomir.clectric.audio/",
+    "port": "vellomir FM-1",
+    "image": "docs/img/card.png"
+  },
+  "labels": {
+    "buttons": {
+      "FX": "BEAT",
+      "SEL": "BASS",
+      "ENV": "PAD",
+      "LFO": "LOOPS",
+      "EDIT": "VOICE",
+      "GLO": "AIR",
+      "HOME": "HOME",
+      "SAVE": "SAVE",
+      "ARP": "PULSE",
+      "SEQ": "NEW",
+      "PLAY": "PLAY",
+      "REC": "KEEP",
+      "OCT-": "OCT-",
+      "OCT+": "OCT+"
+    },
+    "knobs": {
+      "SELECT": "TEMPO",
+      "ALGO": "DRIFT",
+      "PRESETS": "PLACE",
+      "K1": "NOTES",
+      "K2": "TONE",
+      "K3": "SPACE",
+      "K4": "WEAR",
+      "MASTER": "LEVEL"
+    }
+  }
+}

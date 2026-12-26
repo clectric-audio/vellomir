@@ -1,0 +1,23 @@
+# vellomir's build settings (fm1-base/tools/build.py)
+name = "vellomir"              # APP_NAME is in app.h; this names the build's files
+id_prefix = "FM-1_73"          # package identity (each firmware its own): dev FM-1_7300, releases FM-1_73XXYYZZ
+usb_manufacturer = "clectric.audio"   # the maker: always written like this, all lower case
+usb_product = "vellomir FM-1"
+o2 = []                        # separate units compiled at -O2 (an app's DSP)
+words = "words.tsv"
+ble = true                     # Bluetooth MIDI (--no-ble builds without it)
+ble_central = true             # and the FM-1 connects to Bluetooth MIDI devices too
+companion = true               # the companion services: the saved settings as a file for a page (app.h APP_FILE_OBJS)
+# Nothing stricter than MPL-2.0 goes in (LICENSING.md): never link = true (GPL-3.0-only)
+repo = "https://github.com/clectric-audio/vellomir"
+licence = "MPL-2.0"
+credits = "Inspired by Brian Eno and David Bowie. Built on fm1-base and felucca-bsp."
+# firmware.json (fm1-base/docs/FIRMWARE-JSON.md): the build writes it from these and the keys above. An install page is
+# for a package that goes on an FM-1, later
+title = "vellomir"             # without it firmware.json gives the USB maker as the firmware's name
+author = "clectric.audio"      # without it the .rfm1 takes a name out of git's history
+tagline = "Slow generative music for any room"
+description = "Press PLAY, and vellomir makes slow music that never comes round twice: dusty half-time drums, deep bass, held chords, a far voice and drifting loops. The PLACE knob (PRESETS on an FM-1) takes you to three different places. Every knob and button answers at once. Leave it alone and it melts into the room."
+site = "https://vellomir.clectric.audio/"
+screenshot = "docs/img/screen.png"
+tags = ["generative", "ambient", "groovebox"]   # from the list in fm1-base/docs/FIRMWARE-JSON.md; the build refuses another

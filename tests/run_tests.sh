@@ -1,0 +1,65 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 clectric.audio
+# Builds vellomir's host simulator, browser emulator and .rfm1 (the file RemoteFM1 runs) and tests them
+# (docs/DESIGN.md says what for). The last two need Emscripten (emcc) and node: without them they are skipped, and the
+# last line says so. A few minutes on four cores.
+set -e
+cd "$(dirname "$0")/.."
+PY="${PYTHON:-python3}"
+BASE=fm1-base
+HOST=app/build/host/vellomir_host
+OUT=app/build/tests
+rm -rf "$OUT"
+mkdir -p "$OUT"
+run() {                                             # run NAME COMMAND...: its output only when it fails
+    name=$1; shift
+    if "$@" >"$OUT/$name.log" 2>&1; then echo "ok    $name"; else echo "FAIL  $name"; cat "$OUT/$name.log"; : >>"$OUT/failed"; fi
+}
+licences() {                                        # LICENSING.md: the opt-in parts that are ruled out
+    "$PY" - <<'PY'
+import sys, tomllib
+c = tomllib.load(open("app/fm1.toml", "rb"))
+if c.get("link") or c.get("ble_stack") == "own":
+    sys.exit('app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open')
+PY
+}
+part() {                                            # one of the app's parts on its own: tests/NAME_test.c
+    cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include \
+        -o "$OUT/$1_test" "tests/$1_test.c" -lm
+    mkdir -p "$OUT/$1"
+    "$OUT/$1_test" "$OUT/$1"
+}
+
+run licences licences
+run made-files "$PY" tools/settings_doc.py --check
+run logo "$PY" tools/logo.py --check
+run pictures "$PY" tools/pictures.py --check
+run site "$PY" tools/site.py --check
+run host-build "$PY" $BASE/tools/build.py app --host
+cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
+# (each writes to a folder of its own, so they run side by side)
+mkdir -p $OUT/controls
+run sound part sound &
+run beat part beat &
+run music part music &
+run controls "$HOST" app/tests/controls.txt $OUT/controls &
+run settings-file "$PY" app/tests/companion_test.py "$HOST" $OUT/settings &
+if command -v emcc >/dev/null && command -v node >/dev/null; then
+    skipped=
+    (
+        run emulator-build "$PY" $BASE/tools/build.py app --web
+        run emulator node $BASE/tests/emu_test.mjs app/build/emu
+        rm -f app/build/rfm1/*.rfm1                 # (its name has the commit in it)
+        run rfm1-build "$PY" $BASE/tools/build.py app --rfm1
+        run rfm1 node $BASE/tests/rfm1_test.mjs app/build/rfm1/*.rfm1
+        run remote node app/tests/remote_test.mjs app/build/rfm1/*.rfm1
+    ) &
+else
+    skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"
+fi
+wait
+run screen "$PY" tests/scene_test.py "$HOST" $OUT/screen
+run calm "$PY" tests/calm_test.py "$HOST" $OUT/listen $OUT/calm
+if [ -f $OUT/failed ]; then echo "FAILED$skipped"; exit 1; fi
+echo "all passed$skipped"
