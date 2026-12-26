@@ -468,7 +468,7 @@ static void everything(uint32_t env, float to)
 
 /* --------------------------------------------------------------- the tests --- */
 static const char *const PART[NPARTS] = {"bass", "pad", "loops", "voice", "keys", "kept notes"};
-static const uint8_t LAYER_OF[NPARTS] = {L_BASS, L_PAD, L_LOOPS, L_VOICE, L_AIR, L_AIR};
+static const uint8_t LAYER_OF[NPARTS] = {L_BASS, L_PAD, L_LOOPS, L_VOICE, L_DUST, L_DUST};
 static char text[128];
 #define SAY(...) (snprintf(text, sizeof text, __VA_ARGS__), text)
 
@@ -515,7 +515,7 @@ static void test_loudness(uint32_t env)
             check(SAY("    for the picture that is at most"), seen, 0.38f, 0.9f);
         keep(SAY("%.4s%u", PART[part], env + 1u));
     }
-    for (uint32_t lay = L_BEAT; lay <= L_AIR; lay += L_AIR - L_BEAT) {
+    for (uint32_t lay = L_BEAT; lay <= L_DUST; lay += L_DUST - L_BEAT) {
         float seen = 0.0f;
         fresh(env, (int32_t)lay);
         if (lay == L_BEAT)
@@ -523,7 +523,7 @@ static void test_loudness(uint32_t env)
         for (uint32_t i = 0; i < 480u; i++)
             play(0.1f), seen = fmaxf(seen, snd_view.layer[lay]);
         printf("     environment %u: the %s alone, LUFS %35.2f   (beat.c's: about %.0f)\n", env + 1u,
-               lay ? "air " : "beat", loudness(8.0f, 8.0f, 38.0f), lay ? air : -21.0f);
+               lay ? "dust" : "beat", loudness(8.0f, 8.0f, 38.0f), lay ? air : -21.0f);
         check("    for the picture that is at most", seen, 0.35f, 0.9f);
     }
     fresh(env, -1);
@@ -1018,7 +1018,7 @@ static void test_silence(void)
     uint32_t slow = 0;
     for (uint32_t i = 0; i < 5u && idle > 0.9f * busy; i++) {      /* (again: the computer had something else to do) */
         fresh(2, -1);
-        snd.level[L_AIR] = 0.0f, snd.space = 1.0f;
+        snd.level[L_DUST] = 0.0f, snd.space = 1.0f;
         everything(2, 10.0f);
         busy = quickest(10u);
         todos = done;
@@ -1144,7 +1144,7 @@ static void test_change(void)
         check("    the loudest", hi, -1.0f, 5.0f);
         check("    the first of what glides is nine tenths there after, s", first, 1.2f, 3.0f);
         check("    the last", last, 1.2f, 3.0f);
-        dust = fmaxf(dust, clicks(17.0f, 19.8f));      /* (and the next one's rain) */
+        dust = fmaxf(dust, clicks(17.0f, 19.8f));      /* (and the next one's air) */
         check(SAY("    over 6 kHz, dB (before and after: %.0f)", dust), clicks(11.0f, 17.0f), -200.0f,
               fmaxf(dust + 3.0f, -50.0f));
         keep(SAY("change%u", env + 1u));
@@ -1750,7 +1750,7 @@ static void test_hands(void)
     snd_press(-1, 0.0f);
 
     fresh(0, -1);
-    snd.level[L_AIR] = snd.level[L_BEAT] = snd.space = 0.0f;
+    snd.level[L_DUST] = snd.level[L_BEAT] = snd.space = 0.0f;
     for (uint32_t i = 0; i < 5u; i++)
         on(0.0f, P_PAD, CHORD[0][0][i], 0.6f, 0.0f), on(0.0f, P_KEYS, CHORD[0][0][i], 0.6f, 0.0f);
     play(5.0f);
@@ -1760,7 +1760,7 @@ static void test_hands(void)
     check("all let go: after 5 seconds, dB", level_db(10.0f, 11.0f) - a, -200.0f, -35.0f);
 
     fresh(1, -1);
-    snd.level[L_AIR] = 0.0f, snd.space = 1.0f;
+    snd.level[L_DUST] = 0.0f, snd.space = 1.0f;
     everything(1, 6.0f);
     play(6.0f);
     todos = done;

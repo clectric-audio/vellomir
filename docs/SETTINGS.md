@@ -24,13 +24,13 @@ Where the table says "held + KNOB1", KNOB2, KNOB3 and KNOB4 do the same.
 | 11 | PAD | The held chords | ENV | off, on | on | 104 |
 | 12 | LOOPS | The loops, each of another length | LFO | off, on | on | 105 |
 | 13 | VOICE | The far voice | EDIT | off, on | on | 106 |
-| 14 | AIR | The record's surface, and what is outside | GLO | off, on | on | 107 |
+| 14 | DUST | The record's surface, and what is outside | GLO | off, on | on | 107 |
 | 15 | BEAT LEVEL | How loud the drums are: 70 is as the place has them | FX held + KNOB1 | 0 to 100 | 70 | 108 |
 | 16 | BASS LEVEL | The same for the bass | SEL held + KNOB1 | 0 to 100 | 70 | 109 |
 | 17 | PAD LEVEL | For the held chords | ENV held + KNOB1 | 0 to 100 | 70 | 110 |
 | 18 | LOOPS LEVEL | For the loops | LFO held + KNOB1 | 0 to 100 | 70 | 111 |
 | 19 | VOICE LEVEL | For the far voice | EDIT held + KNOB1 | 0 to 100 | 70 | 112 |
-| 20 | AIR LEVEL | For the air | GLO held + KNOB1 | 0 to 100 | 70 | 113 |
+| 20 | DUST LEVEL | For the dust | GLO held + KNOB1 | 0 to 100 | 70 | 113 |
 | 21 | SWING | Pairs of notes from even to long and short | ARP held + KNOB1 | 0 to 100 | 40, 30, 60 | 24 |
 | 22 | KEYS LEVEL | How loud the keys are \* | HOME held + KNOB1 | 0 to 100 | 70 | 114 |
 | 23 | OCTAVE | The panel's keys, down or up \* | OCT-, OCT+ | -2 to 2 | 0 | 115 |
@@ -39,7 +39,7 @@ Where the table says "held + KNOB1", KNOB2, KNOB3 and KNOB4 do the same.
 | 26 | SNAP | The panel's keys play the nearest note that fits \* | MIDI only | off, on | on | 118 |
 | 27 | MIDI NOTES | What plays goes out as MIDI notes \* | MIDI only | off, on | on | 25 |
 | 28 | MIDI CLOCK | Its own clock goes out, and it follows no other \* | MIDI only | off, on | off | 26 |
-| 29 | BLUETOOTH | Bluetooth MIDI, on an FM-1 \* | REC held | off, on | on | none |
+| 29 | BLUETOOTH | Bluetooth MIDI, on an FM-1, once it is built in \* | REC held | off, on | on | none |
 
 Each place keeps its own, except the settings marked \*, which are the same everywhere. Where a place starts
 differently from the others, the three values are those of places 1, 2 and 3.

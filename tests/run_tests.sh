@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
 # Builds vellomir's host simulator, browser emulator and .rfm1 (the file RemoteFM1 runs) and tests them
-# (docs/DESIGN.md says what for). The last two need Emscripten (emcc) and node: without them they are skipped, and the
-# last line says so. A few minutes on four cores.
+# (docs/DESIGN.md says what for). The last two need Emscripten (emcc) and node. The package for an FM-1 needs JieLi's
+# compiler and SDK (README.md). What is not there is skipped, and the last line says so. A few minutes on four cores.
 set -e
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
 BASE=fm1-base
-HOST=app/build/host/vellomir_host
 OUT=app/build/tests
+HOST=$OUT/radio/build/host/vellomir_host
 rm -rf "$OUT"
 mkdir -p "$OUT"
 run() {                                             # run NAME COMMAND...: its output only when it fails
@@ -20,15 +20,30 @@ licences() {                                        # LICENSING.md: the opt-in p
     "$PY" - <<'PY'
 import sys, tomllib
 c = tomllib.load(open("app/fm1.toml", "rb"))
-if c.get("link") or c.get("ble_stack") == "own":
-    sys.exit('app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open')
+if c.get("link") or c.get("ble_stack") == "own" or c.get("ble"):
+    sys.exit('app/fm1.toml: link = true is GPL-3.0-only (Ableton Link); ble_stack = "own" uses data taken from fm1_open; '
+             "ble = true links JieLi's Bluetooth libraries")
 PY
 }
+radio() {                                           # a simulator with Bluetooth (it has none of JieLi's code), for the
+    mkdir -p $OUT/radio                             # tests: what the app does with it stays right until it can go in
+    cp app/*.[ch] app/*.tsv $OUT/radio
+    sed 's/^\(ble[_a-z]* *= *\)false/\1true/' app/fm1.toml >$OUT/radio/fm1.toml
+    "$PY" $BASE/tools/build.py $OUT/radio --host
+}
 part() {                                            # one of the app's parts on its own: tests/NAME_test.c
-    cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include \
-        -o "$OUT/$1_test" "tests/$1_test.c" -lm
+    cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include -I$BASE/lib \
+        -I$BASE/bsp/chip -I$BASE/bsp/boards/fm1 -o "$OUT/$1_test" "tests/$1_test.c" -lm
     mkdir -p "$OUT/$1"
     "$OUT/$1_test" "$OUT/$1"
+}
+installs() {                                        # an FM-1 takes the package: its own update code, on a computer
+    head -c 60000 app/build/vellomir.bin > $OUT/old.bin         # (over another app, or nothing has to be written)
+    "$PY" $BASE/tools/fm1pkg_make.py $OUT/old.bin app/build/loader/ota.bin $OUT/old.fwsc || return 1
+    for t in "ota $1 $BASE/web/m-bootloader/fm1-uboot-2.4.fwsc" "ldr $OUT/old.fwsc $1"; do
+        set -- $t
+        cc -w -DLDR_SLOT_SWITCH=1 -o "$OUT/$1_test" "$BASE/tests/$1_test.c" && "$OUT/$1_test" "$2" "$3" || return 1
+    done
 }
 
 run licences licences
@@ -36,17 +51,20 @@ run made-files "$PY" tools/settings_doc.py --check
 run logo "$PY" tools/logo.py --check
 run pictures "$PY" tools/pictures.py --check
 run site "$PY" tools/site.py --check
-run host-build "$PY" $BASE/tools/build.py app --host
+run host-build "$PY" $BASE/tools/build.py app --host &
+run host-radio radio &
+wait
 cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
 # (each writes to a folder of its own, so they run side by side)
 mkdir -p $OUT/controls
 run sound part sound &
 run beat part beat &
+run keys part keys &
 run music part music &
 run controls "$HOST" app/tests/controls.txt $OUT/controls &
 run settings-file "$PY" app/tests/companion_test.py "$HOST" $OUT/settings &
+skipped=
 if command -v emcc >/dev/null && command -v node >/dev/null; then
-    skipped=
     (
         run emulator-build "$PY" $BASE/tools/build.py app --web
         run emulator node $BASE/tests/emu_test.mjs app/build/emu
@@ -59,7 +77,13 @@ else
     skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"
 fi
 wait
+if [ -n "$JIELI_TOOLCHAIN" ] || [ -d $BASE/.toolchain/jieli ]; then
+    run fm1-build "$PY" $BASE/tools/build.py app
+    run fm1-install installs app/build/vellomir.fwsc
+else
+    skipped="$skipped (the package for an FM-1 SKIPPED: no JieLi compiler)"
+fi
 run screen "$PY" tests/scene_test.py "$HOST" $OUT/screen
-run calm "$PY" tests/calm_test.py "$HOST" $OUT/listen $OUT/calm
+run calm "$PY" tests/calm_test.py app/build/host/vellomir_host $OUT/listen $OUT/calm
 if [ -f $OUT/failed ]; then echo "FAILED$skipped"; exit 1; fi
 echo "all passed$skipped"

@@ -54,7 +54,7 @@ def used(case):
     place, what, before, use, frm, to, least = case
     a = LEFT[place, *before].result()
     b = play(f"p{place + 1}-{what.lower().replace(' ', '-')}", place, before, use, to + 0.5)
-    code, text = listen("between" if what.startswith("AIR") else "differ", a, b, frm, to, least)
+    code, text = listen("between" if what.startswith("DUST") else "differ", a, b, frm, to, least)
     return code, text.replace(b, f"place {place + 1}, {what}, {frm} to {to} s after")
 
 
@@ -65,7 +65,7 @@ def cases():
             yield place, f"{knob} down", [], [f"spin {KNOB[knob]} -100"], frm, to, least
             yield place, f"{knob} up", [], [f"spin {KNOB[knob]} 100"], frm, to, least
         for button, name, to, least in (("FX", "BEAT", 4, 2), ("SEL", "BASS", 6, 3), ("ENV", "PAD", 3, 2), ("LFO", "LOOPS", 4, 1.5),
-                                        ("EDIT", "VOICE", 5, 0.7), ("GLO", "AIR", 2, 6)):
+                                        ("EDIT", "VOICE", 5, 0.7), ("GLO", "DUST", 2, 6)):
             yield place, f"{name} on", [f"tap {button}"], [f"tap {button}"], 0.8, to, least
             yield place, f"{name} off", [], [f"tap {button}"], 1.5, to + 3, least if name != "VOICE" else 0
         yield place, "a key", [], ["key 9 down 100"], 0.1, 0.9, 2

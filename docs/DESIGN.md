@@ -44,6 +44,7 @@ file names, commits or documents. (The thanks in CREDITS.md and on the site are 
 | --- | --- |
 | 1 | `app/tests/controls.txt`: after a minute of music, what the knobs set is as it was left. `tests/music_test.c`: after twenty, every setting |
 | 2, 4 | `tests/calm_test.py` records each place left alone and measures how much it moves (`tests/listen.c` has the limits); then with each knob, each layer and a key used, how much that changes soon after |
+| 2 | `tests/keys_test.c`: with an FM-1's own scan of the keys, the top seven sound as hard as they are struck |
 | 3 | `tests/music_test.c`: the player's notes come back softer each time and go |
 | 5 | `tests/music_test.c`: no half minute is like another, every minute is like the whole |
 | 6, 7 | `app/tests/controls.txt` |

@@ -9,6 +9,13 @@
 #include "plat.h"
 
 #define APP_NAME "vellomir"              /* for a screen reader and the computer: never on the screen */
+#ifndef PLAT_HOST
+/* an FM-1 gives every installer this one number, and a release's package has the same (tools/release.sh). The build's
+ * own has the version in it: an installer that is told only its first three digits then calls a good install a failed
+ * one */
+#undef FELUCCA_ID
+#define FELUCCA_ID "FM-1_565"
+#endif
 #define APP_SPLASH                       /* the first screen at boot: app_splash, the logo instead of the name */
 #define APP_SYS_TEXT                     /* the platform's own screens: bars instead of words (app.c app_sys_text) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
@@ -16,7 +23,7 @@
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 #define APP_BTDEV                        /* Bluetooth MIDI devices (lib/btdev.h) */
 /* the buttons' names for a host that asks for no live ones (RemoteFM1 on iOS, the plugin); app.c has those */
-#define APP_BUTTON_NAMES {"BEAT", "BASS", "PAD", "LOOPS", "VOICE", "AIR", "HOME", "SAVE", "PULSE", "NEW", "PLAY", \
+#define APP_BUTTON_NAMES {"BEAT", "BASS", "PAD", "LOOPS", "VOICE", "DUST", "HOME", "SAVE", "PULSE", "NEW", "PLAY", \
                           "KEEP", "OCT-", "OCT+"}
 #define APP_BLE_AT_BOOT (!vellomir_ble_off())   /* Bluetooth at power-on: as the player left it (REC held) */
 int vellomir_ble_off(void);

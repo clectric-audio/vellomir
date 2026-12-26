@@ -16,9 +16,9 @@ NOTE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 WHERE = {
     "S_ENV": "PRESETS", "S_TEMPO": "SELECT", "S_DRIFT": "ALGORITHM", "S_NOTES": "KNOB1", "S_TONE": "KNOB2",
     "S_SPACE": "KNOB3", "S_WEAR": "KNOB4", "S_ROOT": "HOME held + a key", "S_BEAT": "FX", "S_BASS": "SEL", "S_PAD": "ENV",
-    "S_LOOPS": "LFO", "S_VOICE": "EDIT", "S_AIR": "GLO", "S_BEAT_LEVEL": "FX held + KNOB1", "S_BASS_LEVEL": "SEL held + KNOB1",
+    "S_LOOPS": "LFO", "S_VOICE": "EDIT", "S_DUST": "GLO", "S_BEAT_LEVEL": "FX held + KNOB1", "S_BASS_LEVEL": "SEL held + KNOB1",
     "S_PAD_LEVEL": "ENV held + KNOB1", "S_LOOPS_LEVEL": "LFO held + KNOB1", "S_VOICE_LEVEL": "EDIT held + KNOB1",
-    "S_AIR_LEVEL": "GLO held + KNOB1", "S_SWING": "ARP held + KNOB1", "S_KEYS_LEVEL": "HOME held + KNOB1",
+    "S_DUST_LEVEL": "GLO held + KNOB1", "S_SWING": "ARP held + KNOB1", "S_KEYS_LEVEL": "HOME held + KNOB1",
     "S_OCTAVE": "OCT-, OCT+", "S_PULSE": "ARP", "S_KEEP": "REC", "S_BLE": "REC held",
 }
 

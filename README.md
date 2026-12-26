@@ -10,11 +10,17 @@ comes round.
 It is made to be left alone. Every knob and button answers at once; let go, and it melts into the room.
 [docs/DESIGN.md](docs/DESIGN.md) has the rule behind that, and how it is tested.
 
-**To hear it,** press PLAY on [vellomir.clectric.audio](https://vellomir.clectric.audio). **To play it,** download the
-file there, drop it on [remotefm1.com](https://remotefm1.com) and press PLAY. RemoteFM1 is the FM-1 in a browser, on a
-phone or in a music program.
+**To hear it,** press PLAY on [vellomir.clectric.audio](https://vellomir.clectric.audio).
 
-**There is no package to install on an FM-1 itself yet.**
+**To put it on an FM-1,** download `vellomir.fwsc` there, or from the
+[newest release](https://github.com/clectric-audio/vellomir/releases/latest), and put it on with
+[RemoteFM1's installer](https://remotefm1.com/installer/): at the bottom of that page, under "Install a package file
+from here". That page does not know vellomir, and at first refuses to put anything over it. For the way back to
+RemoteFM1, or for the next version, press "Install RemoteFM1" once and tick the box that appears. Then press it again
+to go back, or install the new file as before.
+
+**To play it without an FM-1,** download `vellomir.rfm1`, drop it on [remotefm1.com](https://remotefm1.com) and press
+PLAY. RemoteFM1 is the FM-1 in a browser, on a phone or in a music program.
 
 ## Playing it
 
@@ -33,14 +39,14 @@ Press PLAY. Then turn things, and leave them.
 | KNOB2 | TONE | From dark to light |
 | KNOB3 | SPACE | From close to far away |
 | KNOB4 | WEAR | From a new record to an old one |
-| FX SEL ENV LFO EDIT GLO | BEAT BASS PAD LOOPS VOICE AIR | Each layer, on or off. Held, KNOB1 is its level |
+| FX SEL ENV LFO EDIT GLO | BEAT BASS PAD LOOPS VOICE DUST | Each layer, on or off. Held, KNOB1 is its level |
 | SEQ | NEW | New loops, bass and beat in the same place |
 | The keys | The keys | Play along: they give the nearest note that fits. While the music plays, your notes come round every four bars, softer each time, until they are gone |
 | REC | KEEP | Your notes come round for good, the last 24 of them. HOME lets them go |
 | ARP | PULSE | Held keys repeat in time. Held, KNOB1 is the swing |
 | OCT-, OCT+ | OCT-, OCT+ | The keys, an octave down or up |
 | SAVE | SAVE | This is the place's home now. It is lit while you are away from home |
-| HOME | HOME | Back home, in one press. Held for a second and a half: as the place first came. Held while you press a key: that note is the root of the music. Held, KNOB1 is the level of the keys. Held with REC, on an FM-1: look for Bluetooth MIDI devices; ALGORITHM picks one, the two again connect it |
+| HOME | HOME | Back home, in one press. Held for a second and a half: as the place first came. Held while you press a key: that note is the root of the music. Held, KNOB1 is the level of the keys |
 
 "Held" means that you keep the button down; KNOB2, KNOB3 and KNOB4 then do the same as KNOB1. With a mouse, a right
 click keeps it down until you click it again (on the emulator's page and in RemoteFM1's plugin).
@@ -81,6 +87,15 @@ these two out, and say so.
 On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on the page of
 [remotefm1.com](https://remotefm1.com).
 
+The package for an FM-1 itself is built on Linux (x86-64), with JieLi's compiler and three files of its SDK. The first
+line gets them: about 30 MB to download, 170 MB on the disk. Once they are there, the tests build the package too:
+
+    fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+    python3 fm1-base/tools/build.py app         # the package: app/build/vellomir.fwsc
+
+For a package that you built yourself, RemoteFM1's installer ends with "installed, but the device reports FM-1_565". It
+is installed. Bluetooth is not in it, for now: [LICENSING.md](LICENSING.md) says why.
+
 ## What is where
 
 | Path | What |
@@ -90,10 +105,10 @@ On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on
 | `app/sound.c`, `app/beat.c` | The instruments, the drums, the room, the mix |
 | `app/music.c` | The clock and the composer |
 | `app/scene.c`, `app/logo.h` | The screen |
-| `app/app.c`, `app/app.h` | Knobs, buttons, keys, lights, MIDI in, saving |
+| `app/app.c`, `app/keys.c`, `app/app.h` | Knobs, buttons, keys, lights, MIDI in, saving |
 | `app/fm1.toml`, `app/words.tsv` | Build settings (the build makes `firmware.json` from them); how a screen reader says what the app tells it |
 | `app/tests/`, `tests/` | The tests |
-| `tools/` | The logo, the pictures, the settings' list, the site's pictures and film, a release's file |
+| `tools/` | The logo, the pictures, the settings' list, the site's pictures and film, a release's files |
 | `docs/index.html`, `docs/controls/`, `docs/site/`, `docs/words/` | The site, and a screen reader's words for every version |
 | `RemoteFM1Metadata.json`, `docs/REMOTEFM1.md` | How RemoteFM1 shows it |
 | `fm1-base/` | The platform, the simulator, the emulator and the build tools: a git submodule |

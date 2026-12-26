@@ -5,7 +5,7 @@
  *
  * About 30 times a second a picture is made in three steps:
  *   melt   the light that is there spreads a little and fades
- *   draw   the environment adds its light (orbits, strings, rain); a control in use adds its shape
+ *   draw   the environment adds its light (sc_env1, sc_env2, sc_env3); a control in use adds its shape
  *   send   what changed goes to the screen, 16 x 16 pixels at a time, with the haze (soft wide light) under it
  * What is no longer drawn melts away: so a shape dissolves, one environment turns into another, and the logo goes after
  * the boot. Only when another control is used its shape goes at once, and its light melts away as haze. */
@@ -238,10 +238,17 @@ static void sc_send_tiles(uint32_t ty, uint32_t x0, uint32_t x1)
 
 /* a tile in four numbers: its light, and how it lies: up or down, left or right in the upper half and in the lower.
  * What changes in it or moves, by a part of a pixel too, changes them */
+/* (in 32 bits: on the FM-1 a 64-bit product next to a load can spoil it, bsp/docs/CPU.md) */
+static inline uint32_t sc_sum4(eight_t v)            /* the four 16-bit numbers together: v * 0x0001000100010001 >> 48 */
+{
+    const uint32_t lo = (uint32_t)v, hi = (uint32_t)(v >> 32), a = lo + (lo << 16);
+    return (hi + (hi << 16) + (lo >> 16) + a + (a < lo)) >> 16;
+}
 static eight_t sc_sums(const eight_t *v)
 {
-    const eight_t each = 0x00FF00FF00FF00FFull, one = 0x0001000100010001ull;
-    eight_t all = 0, down = 0, side = 0;
+    const eight_t each = 0x00FF00FF00FF00FFull;
+    eight_t all = 0, down = 0;
+    uint32_t side[2], n, m;
     for (uint32_t half = 0; half < 2u; half++) {
         eight_t l = 0, r = 0, odd = 0;   /* two columns each, left and right of the middle; every second column */
         for (uint32_t k = 0; k < 8u; k++, v += SC_ROW8) {
@@ -252,12 +259,19 @@ static eight_t sc_sums(const eight_t *v)
             down += l + r;
         }
         all += l + r;
-        side = side >> 16 | (((r * 0x0001000200030004ull - l * 0x0004000300020001ull) >> 48) + (odd * one >> 49) -
-                             ((l + r) * one >> 50)) << 48;
+        /* the columns weighed, 1 to 4 outwards: the right ones less the left ones, and one less where the lower
+         * columns' weights together are fewer */
+        const uint32_t l0 = (uint32_t)l & 0xFFFFu, l1 = (uint32_t)l >> 16, l2 = (uint32_t)(l >> 32) & 0xFFFFu,
+                       l3 = (uint32_t)(l >> 32) >> 16, r0 = (uint32_t)r & 0xFFFFu, r1 = (uint32_t)r >> 16,
+                       r2 = (uint32_t)(r >> 32) & 0xFFFFu, r3 = (uint32_t)(r >> 32) >> 16;
+        const uint32_t a = 2u * r0 + 3u * r1 + 4u * r2, b = 3u * l0 + 2u * l1 + l2,
+                       c = (3u * r0 + 4u * r1) << 16 | 4u * r0, d = (2u * l0 + l1) << 16 | l0;
+        side[half] = r0 + 2u * r1 + 3u * r2 + 4u * r3 - (4u * l0 + 3u * l1 + 2u * l2 + l3) - (a < b || (a == b && c < d)) +
+                     (sc_sum4(odd) >> 1) - (sc_sum4(l + r) >> 2);
     }
-    all = all * one >> 48;
-    down = (down >> 1 & 0x7FFF7FFF7FFF7FFFull) * one >> 48;
-    return all | ((down - 2u * all - (all >> 2)) & 0xFFFFu) << 16 | side;
+    n = sc_sum4(all);
+    m = sc_sum4(down >> 1 & 0x7FFF7FFF7FFF7FFFull);
+    return (eight_t)(side[1] << 16 | (side[0] & 0xFFFFu)) << 32 | (n | ((m - 2u * n - (n >> 2)) & 0xFFFFu) << 16);
 }
 /* the haze over a tile, all of it together; h: its own point, in the middle */
 static float sc_hazy(const float *h)
@@ -347,11 +361,11 @@ static inline void sc_cut(int across, int32_t i, float c, float w, float lv)
     }
 }
 
-/* a line goes through points, each with its own width and light; between two with w < 0 it passes behind the globe */
+/* a line goes through points, each with its own width and light; between two with w < 0 it passes behind the ball */
 typedef struct { float x, y, w, lv; } sc_pt_t;
 #define SC_PEN 97u
 static sc_pt_t sc_pen[SC_PEN] PLAT_POOL;
-static struct { float x, y, rr; } sc_ball;           /* the globe as drawn: its middle, its radius squared */
+static struct { float x, y, rr; } sc_ball;           /* the ball as drawn: its middle, its radius squared */
 static inline int sc_flat(const sc_pt_t *p)          /* the piece from p on lies flat: cut in columns, else in rows */
 {
     return fm_fabsf(p[1].x - p[0].x) > fm_fabsf(p[1].y - p[0].y);
@@ -409,7 +423,7 @@ static void sc_line(float x0, float y0, float x1, float y1, float w, float lv)
 typedef struct {
     float x, y, a, b, tilt;              /* the middle, half its width and height, turned by (turns) */
     float rough;                         /* 0..1: its line uneven and thin in places */
-    int far;                             /* 1: its upper half is far away and passes behind the globe */
+    int far;                             /* 1: its upper half is far away and passes behind the ball */
     uint32_t seed;
 } sc_oval_t;
 static void sc_arc(const sc_oval_t *o, float at, float len, float w, float l0, float l1, float tail)
@@ -446,7 +460,7 @@ static void sc_ring(float x, float y, float r, float w, float lv)
     sc_arc(&o, 0, 1, w, lv, lv, 1);
 }
 
-/* a round spot; hard: how steep its edge is (1: a glow, soft all over). With r < 0 it passes behind the globe */
+/* a round spot; hard: how steep its edge is (1: a glow, soft all over). With r < 0 it passes behind the ball */
 static void sc_spot(float x, float y, float r, float hard, float lv)
 {
     const uint16_t *edge = hard > 1.0f ? sc_bell : sc_puff;
@@ -464,7 +478,7 @@ static void sc_spot(float x, float y, float r, float hard, float lv)
         float dy = (float)i + 0.5f - y, hh = r * r - dy * dy, h = fm_sqrtf(hh), dx;
         int32_t j = clamp((int32_t)(x - h + 0.5f), 0, SC_W), j1 = clamp((int32_t)(x + h + 0.5f), 0, SC_W), q, dq;
         uint8_t *px = sc_row(i) + j;
-        uint32_t from = 0, over = 0;     /* the globe is over it: from there, so many pixels */
+        uint32_t from = 0, over = 0;     /* the ball is over it: from there, so many pixels */
         if (behind) {
             dx = (float)i + 0.5f - sc_ball.y, dx = fm_sqrtf(sc_ball.rr - dx * dx);
             from = (uint32_t)(sc_ball.x - dx + 0.5f), over = (uint32_t)(sc_ball.x + dx + 0.5f) - from;
@@ -485,8 +499,8 @@ static void sc_disc(float x, float y, float r, float lv)     /* with a clean edg
     sc_spot(x, y, ro, ro * ro / (ro * ro - ri * ri), lv);
 }
 
-/* a round body lit from the upper left: lv its bright side, dark its night side. What goes behind it asks sc_ball */
-static void sc_globe(float x, float y, float r, float lv, float dark)
+/* a ball lit from the upper left: lv its bright side, dark the other one. What goes behind it asks sc_ball */
+static void sc_put_ball(float x, float y, float r, float lv, float dark)
 {
     static uint8_t shade[65];
     float ro, ri;
@@ -544,7 +558,7 @@ static void sc_follow(void)
     sc.beat = mus_view.playing ? 0.5f * ((float)(mus_view.beats & 1u) + mus_view.beat) : beat - fm_floorf(beat);
     for (i = 0; i < NLAYERS; i++)
         sc.layer[i] = sc_toward(sc.layer[i], snd_view.layer[i], i == L_PAD ? 2.0f : 0.5f);
-    sc.layer[L_AIR] = sc.run * (set_get(S_AIR) ? set_frac(S_AIR_LEVEL) : 0.0f);      /* (always there while it runs) */
+    sc.layer[L_DUST] = sc.run * (set_get(S_DUST) ? set_frac(S_DUST_LEVEL) : 0.0f);   /* (always there while it runs) */
     if (mus_view.drum_hits[D_KICK] != sc.kicks) {
         sc.kicks = mus_view.drum_hits[D_KICK];
         sc.kick = sc_heard(snd.level[L_BEAT]) * mus_view.drum_vel[D_KICK];
@@ -580,7 +594,7 @@ static void sc_follow(void)
     }
     for (k = 0; k < NKEYS; k++)
         if ((keys & ~sc.held) >> k & 1u)
-            sc_guest(k, (float)touch_vel(k) / 127.0f, 0.0f, 1);
+            sc_guest(k, (float)key_vel(k) / 127.0f, 0.0f, 1);
     sc.held = keys;
     if (mus_view.kept_hits != sc.kept) {
         sc.kept = mus_view.kept_hits;
@@ -615,7 +629,7 @@ static void sc_body(uint32_t i, float x, float y, float r, float lv)
         sc_spot(x + dx * (float)k / (float)n, y + dy * (float)k / (float)n, r, 1.0f, lv);
     last[i].x = (x - 120.0f) * sc.zoom, last[i].y = (y - 120.0f) * sc.zoom;
 }
-static void sc_orbits(void)
+static void sc_env1(void)
 {
     const float bass = sc.layer[L_BASS], pad = sc.layer[L_PAD], voice = sc.layer[L_VOICE], deep = set_frac(S_SPACE);
     const float stray = set_frac(S_DRIFT), tilt = -0.045f + 0.024f * stray * sc_wander(30, 47000);
@@ -629,10 +643,10 @@ static void sc_orbits(void)
         sc_haze(x - 24.0f, y - 36.0f, 88.0f, 68.0f, 21.0f + 18.0f * pad);
         sc_haze(x + 40.0f * sc_wander(1, 23000), y - 56.0f + 14.0f * sc_wander(2, 19000), 150.0f, 92.0f,
                 19.0f + 10.0f * pad);
-        sc_globe(x, y, r, 84.0f + 44.0f * bass, 3.0f);
-        for (i = 0; i < 24u; i++) {          /* the air: far points of light, each breathing in its own time */
+        sc_put_ball(x, y, r, 84.0f + 44.0f * bass, 3.0f);
+        for (i = 0; i < 24u; i++) {          /* the dust: far points of light, each breathing in its own time */
             const float dx = sc_rnd(i * 3u + 5u) * 240.0f - x, dy = sc_rnd(i * 3u + 6u) * 236.0f - y;
-            const float lv = (0.3f + sc.layer[L_AIR]) * 56.0f * (1.0f + sc_wave(6000u + i * 311u));
+            const float lv = (0.3f + sc.layer[L_DUST]) * 56.0f * (1.0f + sc_wave(6000u + i * 311u));
             sc_spot(x + dx * out, y + dy * out, -1.1f - 0.7f * sc_rnd(i * 3u + 7u), 1.2f, lv);
             if (out != was || sc.zoom != zoom)       /* they rush: a line from where they were */
                 sc_line(120.0f + (x + dx * was - 120.0f) * zoom / sc.zoom,
@@ -652,7 +666,7 @@ static void sc_orbits(void)
         const float ph = sc.loop[i].ph + 0.381966f * (float)i + 0.1f;        /* (each starts at a place of its own) */
         const float on = sc.loop[i].on, light = sc.loop[i].light, lit = fm_maxf(sc.loop[i].lit, 0.7f * sc.apart);
         const float s = fm_sin_turns(ph), c = sc_cos(ph), near = 1.0f + 0.4f * s * deep;
-        const float size = s < 0.0f ? -near : near;          /* (its far half passes behind the globe) */
+        const float size = s < 0.0f ? -near : near;          /* (its far half passes behind the ball) */
         float px, py, ct, st;
         if (on < 0.02f)
             continue;
@@ -683,8 +697,8 @@ static void sc_orbits(void)
 }
 
 /* ------------------------------------------------------------- environment 2 --- */
-/* Tall strings, one for each loop: a light goes down each, once while the loop goes round, and on its note the string
- * swings, wide for a low one. The pad is a band of light that moves across, and shows the strings behind that nobody
+/* Tall lines, one for each loop: a light goes down each, once while the loop goes round, and on its note the line
+ * swings, wide for a low one. The pad is a band of light that moves across, and shows the lines behind that nobody
  * plays; the bass sways them all, the beat shakes them at the foot, the voice drifts among them as a soft light */
 static struct {
     float band, x, y;                    /* where the band is; where the voice's light is */
@@ -695,9 +709,9 @@ static float sc_shine(float x, float y)  /* how much light falls there */
     const float d = (x - sc_by.band) / 38.0f, dx = (x - sc_by.x) / 34.0f, dy = (y - sc_by.y) / 40.0f;
     return (0.5f + 2.0f * sc.layer[L_PAD]) * fm_exp2f(-d * d) + 3.0f * sc.layer[L_VOICE] * fm_exp2f(-dx * dx - dy * dy);
 }
-/* one string: x in the middle, swing how far it swings there; seed: where it is thin. The wider it swings the fainter
+/* one line: x in the middle, swing how far it swings there; seed: where it is thin. The wider it swings the fainter
  * it is, and the clearer its two edges are: it has hardly more light to give than a still one */
-static void sc_string(float x, float swing, float lv, uint32_t seed)
+static void sc_upright(float x, float swing, float lv, uint32_t seed)
 {
     const float wear = 0.7f * set_frac(S_WEAR), edge = 0.6f * fm_minf(1.0f, 0.25f * swing - 0.5f);
     sc_pt_t *const at = sc_pen + SC_PEN - 33u;               /* (behind those drawn) w: how far it swings there */
@@ -716,10 +730,10 @@ static void sc_string(float x, float swing, float lv, uint32_t seed)
         sc_stroke(33);
     }
 }
-static void sc_strings(void)
+static void sc_env2(void)
 {
     const float pad = sc.layer[L_PAD], voice = sc.layer[L_VOICE], deep = set_frac(S_SPACE), stray = set_frac(S_DRIFT);
-    float bare = 1.0f, sum = 0.0f;       /* bare: no loop has a string: 1; then the others stand out more */
+    float bare = 1.0f, sum = 0.0f;       /* bare: no loop has a line: 1; then the others stand out more */
     uint32_t i, k;
     for (i = 0; i < LOOPS_MAX; i++)
         bare = fm_maxf(0.0f, bare - sc.loop[i].on);
@@ -752,7 +766,7 @@ static void sc_strings(void)
         if (on < 0.02f)
             continue;
         if (sc.full)
-            sc_string(x, swing, on * (40.0f + 40.0f * lit), i);
+            sc_upright(x, swing, on * (40.0f + 40.0f * lit), i);
         for (k = 0; k < 9u; k++) {           /* its light, on the way down, trailing upwards */
             const float s = sc.loop[i].ph + 0.016f - 0.024f * (float)k, u = 1.0f - (float)k / 8.0f;
             const float arch = s > 0.0f ? fm_sin_turns(0.5f * s) : 0.0f;
@@ -762,7 +776,7 @@ static void sc_strings(void)
         }
         sc_stroke(9);
     }
-    /* the player's notes: a string of its own each, low notes left. They share their light: a chord is no flash. One
+    /* the player's notes: a line of its own each, low notes left. They share their light: a chord is no flash. One
      * that is still coming is drawn in every picture */
     for (i = 0; i < 6u; i++)
         sum += sc.guest[i].lit;
@@ -770,35 +784,35 @@ static void sc_strings(void)
     for (i = 0; i < 6u; i++) {
         const float at = sc.guest[i].at, lit = sc.guest[i].lit * (1.0f - 0.5f * sc.guest[i].far);
         if (lit > 0.01f && (sc.full || sc.guest[i].lit < sc.guest[i].hit))
-            sc_string(20.0f + 200.0f * at, lit * lit * (14.0f - 8.0f * at), 190.0f * lit / sum, 9);
+            sc_upright(20.0f + 200.0f * at, lit * lit * (14.0f - 8.0f * at), 190.0f * lit / sum, 9);
     }
 }
 
 /* ------------------------------------------------------------- environment 3 --- */
-/* Rain on dark water, seen at a slant. Every loop has its place: its note falls there and makes rings. The pad is a
- * light far off that lies on the water, and the rings bend it; the bass is a slow swell, the voice a second light that
- * drifts, the air the small drops everywhere */
-#define SC_DROPS 20u
-static struct { float x, y, age, life, lv, r, now; } sc_drop[SC_DROPS];   /* r: its outer ring; now: its light */
-static uint32_t sc_dropped;
-static float sc_shore;                   /* the row where the water ends */
-static void sc_fall_at(float x, float y, float life, float lv)
+/* A wide dark plane, seen at a slant. Every loop has its place: its note lands there and sends out rings. The pad is a
+ * long light down its middle, and the rings bend it; the bass makes it sway slowly, the voice is a second light that
+ * drifts, the dust small rings everywhere */
+#define SC_HITS 20u
+static struct { float x, y, age, life, lv, r, now; } sc_hit[SC_HITS];   /* r: its outer ring; now: its light */
+static uint32_t sc_hits;
+static float sc_edge;                    /* the row where the plane ends */
+static void sc_land(float x, float y, float life, float lv)
 {
-    uint32_t i = sc_dropped % SC_DROPS;
+    uint32_t i = sc_hits % SC_HITS;
     if (lv < 0.05f)                      /* (an old note, or one that nobody hears) */
         return;
-    sc_dropped++;
-    sc_drop[i].x = x, sc_drop[i].y = y, sc_drop[i].age = 0.0f, sc_drop[i].life = life, sc_drop[i].lv = lv;
-    sc_drop[i].r = sc_drop[i].now = 0.0f;
+    sc_hits++;
+    sc_hit[i].x = x, sc_hit[i].y = y, sc_hit[i].age = 0.0f, sc_hit[i].life = life, sc_hit[i].lv = lv;
+    sc_hit[i].r = sc_hit[i].now = 0.0f;
 }
 static float sc_near(float y)            /* how near that row is, 0..1 */
 {
-    return fm_clampf((y - sc_shore) / (240.0f - sc_shore), 0.0f, 1.0f);
+    return fm_clampf((y - sc_edge) / (240.0f - sc_edge), 0.0f, 1.0f);
 }
 static float sc_slant(float y) { return 0.26f + 0.16f * sc_near(y); }    /* a ring's height there, by its width */
-/* a light far off, as it lies on the water: two sets of waves come nearer, small and close far away, wide near by, and
- * it shines where both turn the same way */
-static void sc_water(float x, float wide, float lv)
+/* a long light on the plane: two sets of waves come nearer, small and close far away, wide near by, and it shines where
+ * both turn the same way */
+static void sc_long_light(float x, float wide, float lv)
 {
     static int8_t sine[256];
     const float swell = 0.4f * sc.layer[L_BASS] * sc_wave(9000), t = sc_turn(8 * 3600 * 1000) * 7200.0f;
@@ -807,7 +821,7 @@ static void sc_water(float x, float wide, float lv)
         for (uint32_t i = 0; i < 256u; i++)
             sine[i] = (int8_t)(127.0f * fm_sin_turns((float)i / 256.0f));
     for (int32_t row = 0; row < SC_W; row++) {
-        const float y = 120.0f + ((float)row - 120.0f) / sc.zoom, far = y - sc_shore, d = far / (240.0f - sc_shore);
+        const float y = 120.0f + ((float)row - 120.0f) / sc.zoom, far = y - sc_edge, d = far / (240.0f - sc_edge);
         const float wave = 9.9f * fm_log2f(1.0f + fm_maxf(far, 0.0f) / 65.0f), w = sc.zoom * wide * (0.5f + 1.5f * d);
         const int32_t l = (int32_t)(fm_minf(sc.gain * lv, SC_LIGHT) * (1.0f - 0.45f * d) * fm_minf(1.0f, 0.15f * far));
         float bend = 0.0f, c, a;
@@ -816,16 +830,16 @@ static void sc_water(float x, float wide, float lv)
         uint8_t *px = sc_row(row);
         if (l < 1 || y > 240.0f)
             continue;
-        for (uint32_t i = 0; i < SC_DROPS; i++) {            /* the rings push it aside */
+        for (uint32_t i = 0; i < SC_HITS; i++) {             /* the rings push it aside */
             float dx, dy, e;
-            if (sc_drop[i].age >= sc_drop[i].life || sc_drop[i].life < 2.0f)
+            if (sc_hit[i].age >= sc_hit[i].life || sc_hit[i].life < 2.0f)
                 continue;
-            dx = x - sc_drop[i].x, dy = (y - sc_drop[i].y) / sc_slant(sc_drop[i].y), e = sc_drop[i].r + 18.0f;
+            dx = x - sc_hit[i].x, dy = (y - sc_hit[i].y) / sc_slant(sc_hit[i].y), e = sc_hit[i].r + 18.0f;
             if (dx > e || dx < -e || dy > e || dy < -e)
                 continue;                                    /* (most are far off) */
-            e = (fm_sqrtf(dx * dx + dy * dy) - sc_drop[i].r) * 0.14f;
+            e = (fm_sqrtf(dx * dx + dy * dy) - sc_hit[i].r) * 0.14f;
             if (e > -2.5f && e < 2.5f)
-                bend += (dx < 0.0f ? -e : e) * fm_exp2f(-e * e) * sc_drop[i].now;
+                bend += (dx < 0.0f ? -e : e) * fm_exp2f(-e * e) * sc_hit[i].now;
         }
         c = x + (2.0f + 6.0f * d) * fm_sin_turns(0.21f * wave - 0.11f * t) + 20.0f * bend;
         c = 120.0f + (c - 120.0f) * sc.zoom, k = (int32_t)(65536.0f / w);
@@ -844,7 +858,7 @@ static void sc_water(float x, float wide, float lv)
         }
     }
 }
-static void sc_rain(void)
+static void sc_env3(void)
 {
     static const uint8_t AT[LOOPS_MAX][2] = {{66, 172}, {176, 136}, {104, 208}, {204, 196},
                                              {36, 124}, {140, 118}, {28, 214}, {218, 120}};
@@ -853,47 +867,47 @@ static void sc_rain(void)
     const float pad = sc.layer[L_PAD], voice = sc.layer[L_VOICE], bass = sc.layer[L_BASS];
     const float stray = 40.0f * set_frac(S_DRIFT);
     uint32_t i, k;
-    sc_shore = sc_mix(48.0f, 96.0f, set_frac(S_SPACE));
+    sc_edge = sc_mix(48.0f, 96.0f, set_frac(S_SPACE));
     for (i = 0; i < LOOPS_MAX; i++)
         if (sc.loop[i].hits != seen[i] || sc.burst > burst) {
             seen[i] = sc.loop[i].hits;
-            sc_fall_at((float)AT[i][0] + stray * (sc_rnd(seen[i] + 40u * i) - 0.5f),
-                       (float)AT[i][1] + 0.5f * stray * (sc_rnd(seen[i] + 40u * i + 7u) - 0.5f), 3.6f,
-                       fm_maxf(sc.loop[i].hit, 0.6f * sc.burst));
+            sc_land((float)AT[i][0] + stray * (sc_rnd(seen[i] + 40u * i) - 0.5f),
+                    (float)AT[i][1] + 0.5f * stray * (sc_rnd(seen[i] + 40u * i + 7u) - 0.5f), 3.6f,
+                    fm_maxf(sc.loop[i].hit, 0.6f * sc.burst));
         }
     burst = sc.burst;
     for (met = sc.guests - met > 6u ? sc.guests - 6u : met; met != sc.guests; met++)
-        sc_fall_at(20.0f + 200.0f * sc.guest[met % 6u].at, sc.guest[met % 6u].far > 0.0f ? 124.0f : 190.0f, 3.6f,
-                   sc.guest[met % 6u].hit * 1.2f);
-    if ((next -= sc.dt * sc.layer[L_AIR]) < 0.0f) {
+        sc_land(20.0f + 200.0f * sc.guest[met % 6u].at, sc.guest[met % 6u].far > 0.0f ? 124.0f : 190.0f, 3.6f,
+                sc.guest[met % 6u].hit * 1.2f);
+    if ((next -= sc.dt * sc.layer[L_DUST]) < 0.0f) {
         next = 0.12f + 0.3f * sc_rnd(sc.n);
-        sc_fall_at(sc_rnd(sc.n + 1u) * 240.0f, sc_mix(sc_shore + 6.0f, 238.0f, sc_rnd(sc.n + 2u)), 1.2f, 0.25f);
+        sc_land(sc_rnd(sc.n + 1u) * 240.0f, sc_mix(sc_edge + 6.0f, 238.0f, sc_rnd(sc.n + 2u)), 1.2f, 0.25f);
     }
     if (sc.full) {
-        sc_haze(120.0f, sc_shore - 4.0f, 110.0f, 38.0f, 28.0f + 20.0f * pad);
+        sc_haze(120.0f, sc_edge - 4.0f, 110.0f, 38.0f, 28.0f + 20.0f * pad);
         sc_haze(120.0f, 160.0f, 140.0f, 90.0f, 25.0f + 5.0f * pad + 6.0f * bass * (1.0f + sc_wave(9000)));
-        sc_water(120.0f + stray * 0.6f * sc_wander(61, 29000), 26.0f * (1.0f + sc.apart), 60.0f + 150.0f * pad);
+        sc_long_light(120.0f + stray * 0.6f * sc_wander(61, 29000), 26.0f * (1.0f + sc.apart), 60.0f + 150.0f * pad);
         if (voice > 0.01f)
-            sc_water(120.0f + 84.0f * sc_wander(60, 13000), 12.0f, 190.0f * voice);
+            sc_long_light(120.0f + 84.0f * sc_wander(60, 13000), 12.0f, 190.0f * voice);
     }
-    for (i = 0; i < SC_DROPS; i++) {
-        const float x = sc_drop[i].x, y = sc_drop[i].y, big = 0.4f + 0.8f * sc_near(y);
-        const int small = sc_drop[i].life < 2.0f;
-        float u = sc_drop[i].age / sc_drop[i].life, lv, r;
+    for (i = 0; i < SC_HITS; i++) {
+        const float x = sc_hit[i].x, y = sc_hit[i].y, big = 0.4f + 0.8f * sc_near(y);
+        const int small = sc_hit[i].life < 2.0f;
+        float u = sc_hit[i].age / sc_hit[i].life, lv, r;
         if (!(u < 1.0f))
             continue;
-        sc_drop[i].age += sc.dt;
-        lv = sc_drop[i].now = sc_drop[i].lv * fm_minf(1.0f, 1.25f - 1.25f * u) * fm_minf(1.0f, 1.8f - 1.8f * u);
-        r = sc_drop[i].r = big * (3.0f + 21.0f * sc_drop[i].age * (1.0f - 0.35f * u));
+        sc_hit[i].age += sc.dt;
+        lv = sc_hit[i].now = sc_hit[i].lv * fm_minf(1.0f, 1.25f - 1.25f * u) * fm_minf(1.0f, 1.8f - 1.8f * u);
+        r = sc_hit[i].r = big * (3.0f + 21.0f * sc_hit[i].age * (1.0f - 0.35f * u));
         for (k = 0; k < (small ? 1u : 3u) && r > 2.5f * big; k++, r -= 12.0f * big, lv *= 0.6f) {
             sc_oval_t o = {x, y, r, r * sc_slant(y), 0, set_frac(S_WEAR), 0, i};
             sc_arc(&o, 0.75f, 0.5f, 1.2f + 0.6f * big, 240.0f * lv, 90.0f * lv, 1);
             sc_arc(&o, 0.75f, -0.5f, 1.2f + 0.6f * big, 240.0f * lv, 90.0f * lv, 1);
         }
-        u = 1.0f - 3.0f * sc_drop[i].age;
-        if (!small && u > 0.0f) {            /* how it fell */
+        u = 1.0f - 3.0f * sc_hit[i].age;
+        if (!small && u > 0.0f) {            /* how it came down */
             sc_pen[0] = (sc_pt_t){x, y - 64.0f * big, 0.8f, 0.0f};
-            sc_pen[1] = (sc_pt_t){x, y - 14.0f * big, 1.0f, 110.0f * sc_drop[i].lv * u};
+            sc_pen[1] = (sc_pt_t){x, y - 14.0f * big, 1.0f, 110.0f * sc_hit[i].lv * u};
             sc_pen[2] = (sc_pt_t){x, y, 1.0f, 0.0f};
             sc_stroke(3);
         }
@@ -979,7 +993,7 @@ static void sc_layer_shape(uint32_t layer, float open, float size, float t)
             sc_stroke(25);
         }
         break;
-    default:                             /* a drift of fine specks; the more air, the more of them */
+    default:                             /* a drift of fine specks; the more dust, the more of them */
         size = 0.4f + 0.6f * size;
         for (i = 0; i < (uint32_t)(100.0f * size) - 40u; i++) {
             float x = sc_rnd(i * 2u + 300u) + 0.05f * t * (0.6f + sc_rnd(i));
@@ -1072,10 +1086,10 @@ static void sc_shape(void)
         sc_line(x, y, x + 45.0f * sc_cos(sc_use.turn), y + 45.0f * fm_sin_turns(sc_use.turn), 1.6f, 190);
         sc_disc(x, y, 3, 190);
         break;
-    case S_BEAT: case S_BASS: case S_PAD: case S_LOOPS: case S_VOICE: case S_AIR:
+    case S_BEAT: case S_BASS: case S_PAD: case S_LOOPS: case S_VOICE: case S_DUST:
         sc_layer_shape(s - S_BEAT, open, 1, t);
         break;
-    case S_BEAT_LEVEL: case S_BASS_LEVEL: case S_PAD_LEVEL: case S_LOOPS_LEVEL: case S_VOICE_LEVEL: case S_AIR_LEVEL:
+    case S_BEAT_LEVEL: case S_BASS_LEVEL: case S_PAD_LEVEL: case S_LOOPS_LEVEL: case S_VOICE_LEVEL: case S_DUST_LEVEL:
         sc_layer_shape(s - S_BEAT_LEVEL, 1, 0.28f + 0.72f * v, t);
         break;
     case S_SWING:                        /* two dots hopping, one long, one short */
@@ -1218,14 +1232,18 @@ static float sc_size(void)               /* HOME: all goes to one dot in the mid
         return 1.0f;
     return fm_maxf(0.03f, t < 0.3f ? 1.0f - sc_ease(t / 0.3f) : sc_ease((t - 0.36f) / 0.64f));
 }
+static int sc_logo_on(uint32_t ms)       /* the logo is still up. (Signed: sc.logo can be 1 ahead of ms) */
+{
+    return sc.logo && (int32_t)(ms - sc.logo) < (int32_t)SC_LOGO_MS;
+}
 static void scn_show(uint32_t what, float value)
 {
     const uint32_t ms = plat_ms();
     const int again = sc_use.what == what && (sc_use.up || sc_use.lit > 0.5f);       /* its shape goes on */
     const int two = what < NSET && SET[what].hi - SET[what].lo == 1;         /* a switch: a layer (shown when its button
                                                                               * goes down too, as it is), or another */
-    const int anew = !again || (what >= NSET && what < SHOW_VOLUME) || (two && what > S_AIR && value != sc_use.v);
-    if (sc.logo && ms - sc.logo < SC_LOGO_MS)                /* the logo makes room at once */
+    const int anew = !again || (what >= NSET && what < SHOW_VOLUME) || (two && what > S_DUST && value != sc_use.v);
+    if (sc_logo_on(ms))                  /* the logo makes room at once */
         sc.logo = (ms - SC_LOGO_MS) | 1u;
     if (what == SHOW_NEW)                                    /* (again, before it is over: it goes on from there) */
         sc.burst = 1.0f - 0.2f * sc_when(sc.apart);
@@ -1308,7 +1326,7 @@ static void sc_logo_facets(uint32_t part0, uint32_t part1, int fresh, float t)
                         x[k] = c;
                     }
                 for (i = 0; i + 1u < m; i += 2u) {
-                    memset(sc_out.at[r] + x[i], (int)light, (size_t)(x[i + 1u] - x[i]));
+                    memset(sc_out.at[r] + x[i], (int)light, (uint32_t)(x[i + 1u] - x[i]));
                     from = x[i] < from ? x[i] : from, to = x[i + 1u] > to ? x[i + 1u] : to;
                 }
             }
@@ -1373,8 +1391,8 @@ static void sc_picture(uint32_t ms)
     sc.dt = fm_minf((float)(ms - sc.ms) / 1000.0f, 0.25f);
     sc.ms = ms;
     sc.n++;
-    if (sc.logo && ms - sc.logo < SC_LOGO_MS) {
-        t = (float)(ms - sc.logo) / 1000.0f;
+    if (sc_logo_on(ms)) {
+        t = fm_maxf((float)(int32_t)(ms - sc.logo), 0.0f) / 1000.0f;
         sc_logo_knobs(3, t);             /* (the fourth shows no pointer: nothing of it moves) */
         sc_logo_facets(1, 9, 0, t);
         sc.faded = ms;
@@ -1416,7 +1434,7 @@ static void sc_picture(uint32_t ms)
         sc_melt(fade + (ms - sc.logo < SC_LOGO_MS + 200u));
         if (ms - sc.logo > SC_LOGO_MS + 800u)
             sc.logo = 0;
-    } else if (sc.full) {                /* the water moves more, so it goes faster there; not while a shape melts */
+    } else if (sc.full) {                /* environment 3 moves more: its light goes faster; not while a shape melts */
         sc_melt(fade - (sc.env == 2u && ms - sc_use.ms > 3500u));
     }
     sc_use.gone = 0;
@@ -1430,11 +1448,11 @@ static void sc_picture(uint32_t ms)
     t = fm_maxf(sc.near, sc.lit);        /* left alone, it dims a little */
     sc.gain *= sc_mix(0.75f, 1.0f, t), sc.haze *= sc_mix(0.82f, 1.0f, t);
     if (sc.env == 0)
-        sc_orbits();
+        sc_env1();
     else if (sc.env == 1)
-        sc_strings();
+        sc_env2();
     else
-        sc_rain();
+        sc_env3();
     for (i = 0; i < SC_HZ * SC_HZ; i++) {                    /* (for a control it goes soon, but it comes slowly) */
         t = fm_minf(sc_hz_to[i], SC_HAZY);
         sc_hz[i] = sc_use.up && t < sc_hz[i] ? fm_maxf(t, sc_hz[i] * fall) : sc_toward(sc_hz[i], t, 1.0f);

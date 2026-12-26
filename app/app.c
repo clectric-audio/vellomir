@@ -12,6 +12,7 @@
 #include "beat.c"
 #include "sound.c"
 #include "music.c"
+#include "keys.c"
 #include "scene.c"
 _Static_assert(APP_BLOCK <= 2u * HN, "sound.c makes 2 * HN frames at most in one go");
 
@@ -403,7 +404,7 @@ static void key_up(uint32_t k)
 static void key_down(uint32_t k)
 {
     int32_t note = 53 + (int32_t)k + 12 * set_get(S_OCTAVE);      /* key 0 is F3 (MIDI 53) */
-    uint32_t v = touch_vel(k);
+    uint32_t v = key_vel(k);
     touched();
     if (ui.btn >> B_HOME & 1u) {             /* HOME held: the root */
         ui.used |= 1u << B_HOME;
@@ -901,8 +902,8 @@ int32_t app_param_set(uint32_t i, int32_t v)
  * that gives a knob or the keys another job, their names say so. Ten characters at most, five draw best */
 #ifdef PLAT_RFM1
 static const char *const PANEL[8 + NB] = {"TEMPO", "DRIFT", "PLACE", "NOTES", "TONE", "SPACE", "WEAR", "LEVEL",
-                                          "BEAT", "BASS", "PAD", "LOOPS", "VOICE", "AIR", "HOME", "SAVE", "PULSE", "NEW",
-                                          "PLAY", "KEEP", "OCT-", "OCT+"};
+                                          "BEAT", "BASS", "PAD", "LOOPS", "VOICE", "DUST", "HOME", "SAVE", "PULSE",
+                                          "NEW", "PLAY", "KEEP", "OCT-", "OCT+"};
 [[clang::export_name("rfm1_labels_epoch")]] int32_t rfm1_labels_epoch(void)
 {
     uint32_t b = knob_button();
@@ -978,3 +979,5 @@ int app_expect(const char *what, int *got)
     return 1;
 }
 #endif
+
+#undef FS                                /* (device/main_fm1.c, next in the unity build, has one of its own) */

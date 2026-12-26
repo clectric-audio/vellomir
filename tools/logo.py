@@ -5,8 +5,9 @@
 the FM-1's screen never shows letters). Everything is made from the shapes below: straight-edged facets, a light side
 and a dark side, in one hue on black.
 
-  tools/logo.py            writes docs/img/logo.svg, logo.png, card.png (RemoteFM1's directory), vellomir.svg,
-                           vellomir.png, and app/logo.h (the splash's shapes)
+  tools/logo.py            writes docs/img/logo.svg, logo.png, card.png (RemoteFM1's directory), vellomir.svg and
+                           vellomir.png, the same two with nothing behind them (vellomir-transparent), for a page of any
+                           colour, and app/logo.h (the splash's shapes)
   tools/logo.py --check    fails when one of them is not what the shapes give
 
 Needs Pillow."""
@@ -189,22 +190,52 @@ def lockup(h=420):
         (int(after + k * (x1 - x0) + 45 * k), h)
 
 
-def png(facets, w, h, over=6):
-    im = Image.new("RGB", (w * over, h * over), BLACK)
+def png(facets, w, h, over=6, clear=False):
+    """the facets on black; or clear, on nothing, and then what is black in them is a hole"""
+    black = (0, 0, 0, 0) if clear else BLACK
+    im = Image.new("RGBA" if clear else "RGB", (w * over, h * over), black)
     d = ImageDraw.Draw(im)
     for p, c in facets:
-        d.polygon([(x * over, y * over) for x, y in p], fill=c)
+        d.polygon([(x * over, y * over) for x, y in p], fill=black if c == BLACK else c)
     im = im.resize((w, h), Image.LANCZOS)
     b = io.BytesIO()
     im.save(b, "PNG", optimize=True)
     return b.getvalue()
 
 
-def svg(facets, w, h, title):
-    hx = "#%02X%02X%02X"
-    body = "\n".join('<path d="M%sZ" fill="%s"/>' % ("L".join(f"{x:.2f} {y:.2f}" for x, y in p), hx % c) for p, c in facets)
+def path(p):
+    return "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in p) + "Z"
+
+
+def paths(facets):
+    return "\n".join('<path d="%s" fill="#%02X%02X%02X"/>' % (path(p), *c) for p, c in facets)
+
+
+def cut_out(facets, w, h):
+    """the facets with nothing behind them: a black shape is not painted, but cut out of all that was painted before it"""
+    runs, black = [[]], []                      # what is painted before the first black shape, before the second, ...
+    for p, c in facets:
+        if c == BLACK:
+            black.append((p, FACE))
+            runs.append([])
+        else:
+            runs[-1].append((p, c))
+    out = [f'<clipPath id="cut{i}"><path d="M0 0H{w}V{h}H0Z{path(p)}" clip-rule="evenodd"/></clipPath>'
+           for i, (p, _) in enumerate(black)]
+    for i, run in enumerate(runs):
+        if run:
+            x0, y0, x1, y1 = bounds(run)
+            at = {j: bounds([black[j]]) for j in range(i, len(black))}
+            cut = [j for j, (a, b, c, d) in at.items() if a < x1 and c > x0 and b < y1 and d > y0]
+            out += [f'<g clip-path="url(#cut{j})">' for j in cut] + [paths(run)] + ["</g>"] * len(cut)
+    return "\n".join(out)
+
+
+def svg(facets, w, h, title, clear=False):
+    """the facets on black; or clear, on nothing"""
+    body = cut_out(facets, w, h) if clear else f'<rect width="{w}" height="{h}" fill="#000"/>\n{paths(facets)}'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="{title}">\n'
-            f'<rect width="{w}" height="{h}" fill="#000"/>\n{body}\n</svg>\n').encode()
+            f'{body}\n</svg>\n').encode()
 
 
 def level(c):
@@ -275,6 +306,8 @@ def files():
         "docs/img/card.png": png(icon(512), 512, 512),
         "docs/img/vellomir.svg": svg(lock, *size, "vellomir, by clectric.audio"),
         "docs/img/vellomir.png": png(big, 2 * size[0], 2 * size[1], 3),
+        "docs/img/vellomir-transparent.svg": svg(lock, *size, "vellomir, by clectric.audio", clear=True),
+        "docs/img/vellomir-transparent.png": png(big, 2 * size[0], 2 * size[1], 3, clear=True),
         "app/logo.h": header(),
     }
 

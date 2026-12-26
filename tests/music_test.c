@@ -682,9 +682,9 @@ static void test_reactions(void)
         is("a loop note after, beats", wait_for(P_LOOPS, t) / beat, 0, 1.05);
 
         /* the layers */
-        for (uint32_t l = L_BEAT; l < L_AIR; l++) {
-            static const uint8_t PART[L_AIR] = {DRUM, P_BASS, P_PAD, P_LOOPS, P_VOICE};
-            static const char *const ON[L_AIR] = {"BEAT on: heard after, beats, most of 6", "BASS on", "PAD on",
+        for (uint32_t l = L_BEAT; l < L_DUST; l++) {
+            static const uint8_t PART[L_DUST] = {DRUM, P_BASS, P_PAD, P_LOOPS, P_VOICE};
+            static const char *const ON[L_DUST] = {"BEAT on: heard after, beats, most of 6", "BASS on", "PAD on",
                                                   "LOOPS on", "VOICE on"};
             v = 0.0;
             for (uint32_t go = 0; go < 6u; go++) {

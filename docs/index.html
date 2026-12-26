@@ -7,8 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vellomir: slow music for the FM-1</title>
 <meta name="description" content="A firmware for the M-VAVE FM-1 that makes slow, dark music by itself. Press PLAY, then leave it alone.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF8F2">
 <meta name="theme-color" content="#000000">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://vellomir.clectric.audio/">
 <link rel="icon" href="site/icon.png" type="image/png" sizes="96x96">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml" sizes="any">
@@ -21,53 +22,59 @@
 <meta property="og:image:alt" content="vellomir, and an orange FM-1">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-/* the logo's colours (tools/logo.py): one orange, lit, plain and in shade, on black */
-:root { --lit: #FFC9A6; --face: #EC7840; --shade: #8E3D1B; --edge: clamp(1.25rem, 4vw, 3.5rem) }
+/* the logo's colours (tools/logo.py): one orange, lit, plain and in shade, on black. For a visitor whose browser asks for
+   a light page, the same orange is on a warm white (below) */
+:root { --lit: #FFC9A6; --face: #EC7840; --shade: #8E3D1B; --gap: clamp(.75rem, 3vh, 1.75rem) }
+:root { --page: #000; --ink: var(--lit); --soft: #DFA184; --head: var(--face); --over: #FFF }
 * { box-sizing: border-box; margin: 0 }
+html { overflow-x: hidden }     /* only the picture's glow can be wider than a narrow window */
+/* one column, as wide as the FM-1: the wordmark, the FM-1 and the downloads end on the same line at the right. It is as
+   large as it can be with everything in the window, but never so small that the downloads do not fit beside each other */
 body {
-  min-height: 100vh; min-height: 100svh; display: grid; grid-template: auto 1fr auto auto / 1fr auto; column-gap: 3rem;
-  padding: var(--edge) var(--edge) 1.5rem; background: #000; color: var(--lit);
+  --w: min(100vw - 2 * clamp(1.25rem, 4.2vw, 3.5rem), 59rem, max(34rem, (100vh - 27.25rem) * 1.39)); --mark: min(var(--w), max(11rem, var(--w) * .3));
+  width: var(--w); margin: 0 auto; padding: var(--gap) 0 1.25rem; min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; gap: var(--gap); background: var(--page); color: var(--ink); text-align: center;
   font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--face) }
-a:hover { color: #FFF }
-:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px }
+a:hover { color: var(--over) }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
 
-.wordmark { grid-area: 1 / 2; justify-self: end; width: clamp(10rem, 20vw, 17rem); max-width: 100%; height: auto; display: block }
+/* above the FM-1. The picture has a little black around it: the tip of its last star is on the line */
+.wordmark { width: var(--mark); height: auto; display: block; margin: auto calc(var(--mark) * -.0243) calc(.6rem - var(--gap)) auto }
 
-/* the FM-1: as large as it can be with everything else in the window, but never tiny */
-.fm1 {
-  grid-area: 2 / 1 / 3 / 3; place-self: center; position: relative; cursor: pointer;
-  width: min(100%, 60rem); width: min(100%, 68rem, max(20rem, (100svh - 25rem) * 1.595)); aspect-ratio: 2000 / 1254;
-}
+/* the box is the FM-1 itself; the picture's glow goes beyond it, and hides nothing there */
+.fm1 { position: relative; aspect-ratio: 1836 / 1106; cursor: pointer }
 .fm1 img, .fm1 video { position: absolute; display: block }
-.fm1 img { inset: 0; width: 100%; height: 100% }
-.fm1 video { left: 30.877%; top: 17.063%; width: 15.789%; aspect-ratio: 1; opacity: 0; transition: opacity 1.5s }
+.fm1 img { left: -4.466%; top: -6.329%; width: 108.93%; height: 113.38%; mix-blend-mode: screen; --body: inset(5.6% 4.15% 6.52% 4.15% round 5.5% / 8.8%) }
+.fm1 video { left: 29.169%; top: 13.017%; width: 17.199%; aspect-ratio: 1; opacity: 0; transition: opacity 1.5s }
 .fm1 video.on { opacity: 1 }
 
-.say { grid-area: 3 / 1; align-self: end }
-.say p { max-width: 33rem; text-wrap: pretty }
-h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; margin-bottom: .5em }
-h1 span { white-space: nowrap }     /* large letters: no line begins with the comma */
-.get { grid-area: 3 / 2; align-self: end; max-width: 21rem }
+.say p { font-size: clamp(1rem, var(--w) * .03, 1.0625rem); max-width: 36rem; margin: auto; text-wrap: balance }
+h1 { font-size: clamp(1.6rem, var(--w) * .062, 2.5rem); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; margin-bottom: .4em; text-wrap: balance }
+.say span { white-space: nowrap }     /* no line begins with the comma, or with the 1 of FM-1 */
+.more { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 1rem; margin-top: calc(var(--gap) * -.25) }
+.get { display: flex; flex-wrap: wrap; gap: 1.25rem 1rem }
+.get div { flex: 1 1 16rem }
 
 /* the page's buttons are the FM-1's; PLAY is lit while it sounds */
 .key {
   display: inline-block; font: inherit; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; padding: .5em .8em; border: 0; border-radius: .5em;
   cursor: pointer; color: #FFF0E2; background: linear-gradient(#935B4E, #824A3F); box-shadow: inset 0 1px #C08573, 0 3px 0 #4A241B;
 }
+a.key:hover { color: #FFF }
 .key:active { transform: translateY(2px); box-shadow: inset 0 1px #C08573, 0 1px 0 #4A241B }
 .play { font-size: .62em; vertical-align: .12em; margin: 0 .1em; animation: ask 4s ease-in-out infinite }
 .play[aria-pressed=true] { animation: none; background: var(--face); color: #000 }
 @keyframes ask { 50% { text-shadow: 0 0 .5em #FF8A4A, 0 0 .2em #FF8A4A } }
 
-/* the button is cut and lit like the logo's case: its face, on facets that are lit from the upper left */
+/* a download is cut and lit like the logo's case: its face, on facets that are lit from the upper left */
 .download, .download::after {
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
 .download {
-  --c: 14px; position: relative; z-index: 0; display: block; padding: .8em 0; margin-bottom: 1rem; text-align: center;
-  text-decoration: none; font-size: 1.25rem; font-weight: 650; color: #000; background: var(--lit);
+  --c: 14px; position: relative; z-index: 0; display: block; padding: .8em 0; margin-bottom: .75rem;
+  text-decoration: none; font-size: 1.125rem; font-weight: 650; color: #000; background: var(--lit);
 }
 .download::before, .download::after { content: ""; position: absolute; z-index: -1; inset: 0 }
 .download::before { background: var(--shade); clip-path: polygon(100% var(--c), 100% 100%, 0 100%, 0 calc(100% - var(--c)), 50% 50%) }
@@ -76,54 +83,60 @@ h1 span { white-space: nowrap }     /* large letters: no line begins with the co
 .download:focus-visible { clip-path: none }     /* it would cut the ring off */
 .download:hover::after { background: #FF9159 }
 
-.get p, footer { font-size: .9375rem; color: #DFA184 }
-footer { grid-area: 4 / 1 / 5 / 3; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; margin-top: 1.75rem }
-footer .key, dialog .key { font-size: .75rem }
-footer div { display: flex; flex-wrap: wrap; gap: .75rem 1rem }
+.get p, footer { font-size: .9375rem; color: var(--soft) }
+footer { margin-top: auto }
+.more .key, dialog .key { font-size: .75rem }
 
 /* the credits: the page is only a glow behind them, and the music goes on */
-dialog { margin: auto; padding: 0; border: 0; max-width: 40rem; max-height: 100vh; max-height: 100dvh; overscroll-behavior: contain; color: inherit; background: none }
+dialog { margin: auto; padding: 0; border: 0; max-width: 40rem; max-height: 100vh; max-height: 100dvh; overscroll-behavior: contain; color: inherit; background: none; text-align: start }
 dialog::backdrop { background: rgb(0 0 0 / .8) }
 body > :not(dialog) { transition: filter .6s, opacity .6s }
 body:has(dialog[open]) > :not(dialog) { filter: blur(1.5rem); opacity: .5 }
 dialog[open], dialog[open]::backdrop { animation: show .6s }
 @keyframes show { from { opacity: 0 } }
-dialog div { padding: var(--edge) }
-dialog h2 { font-size: 1.5rem; line-height: 1.3; font-weight: 500; color: var(--face); outline: 0 !important }
+dialog div { padding: clamp(1.25rem, 4vw, 3.5rem) }
+dialog h2 { font-size: 1.5rem; line-height: 1.3; font-weight: 500; color: var(--head); outline: 0 !important }
 dialog p { margin-top: .75em; text-wrap: pretty }
 dialog h2 ~ h2, dialog form { margin-top: 2rem }
 
-@media (max-width: 52rem) and (orientation: portrait), (max-width: 38rem) {
-  body { display: block }
-  .wordmark { margin-left: auto; width: 11rem }
-  .fm1 { width: calc(100% + 2 * var(--edge)); margin: 1rem calc(-1 * var(--edge)) }
-  .get { max-width: none; margin-top: 2rem }
+/* the light look: dark words, and the FM-1 without its glow, but with a shadow */
+@media (prefers-color-scheme: light) {
+  :root { --page: #FFF8F2; --ink: #3A1508; --soft: #7A3C20; --head: #AE4617; --over: #000 }
+  .fm1 img { mix-blend-mode: normal; clip-path: var(--body) }
+  .fm1::before { content: ""; position: absolute; z-index: -1; inset: 3px; border-radius: 6% / 10%; box-shadow: 0 1.25rem 2.75rem rgb(142 61 27 / .35) }
+  dialog::backdrop { background: rgb(255 248 242 / .8) }
 }
-@media (forced-colors: active) { .key, .download { border: 1px solid; clip-path: none } .play[aria-pressed=true] { forced-color-adjust: none } }
+@media (forced-colors: active) { .key, .download { border: 1px solid; clip-path: none } .play[aria-pressed=true] { forced-color-adjust: none }
+  .fm1 img { mix-blend-mode: normal; clip-path: var(--body) } }
 @media (prefers-reduced-motion: reduce) { .play, dialog[open], dialog[open]::backdrop { animation: none } .fm1 video, body > :not(dialog) { transition: none } }
 </style>
 
-<img class="wordmark" src="img/vellomir.svg" width="1110" height="420" alt="vellomir, by clectric.audio">
+<img class="wordmark" src="img/vellomir-transparent.svg" width="1110" height="420" alt="vellomir, by clectric.audio">
 
 <div class="fm1">
-  <img src="site/fm1.webp" width="2000" height="1254" alt="An orange M-VAVE FM-1. On its screen, a planet with rings on black.">
+  <img src="site/fm1.webp" width="2000" height="1254" alt="An orange M-VAVE FM-1. On its screen, a lit ball with thin rings around it, on black." onerror="this.style.clipPath = 'none'">
   <video src="site/fm1.mp4" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
 </div>
 
 <main class="say">
   <h1>Press <span><button class="key play" type="button" aria-pressed="false">PLAY</button>,</span> then leave it alone.</h1>
-  <p>A firmware for the M-VAVE FM-1 that makes slow, dark music by itself. Every knob answers at once. Let go, and it melts into the room.</p>
+  <p>A firmware for the M-VAVE <span>FM-1</span> that makes slow, dark music by itself. Every knob answers at once. Let go, and it melts into the room.</p>
 </main>
 
-<section class="get" aria-label="Get it">
-  <a class="download" href="https://github.com/clectric-audio/vellomir/releases/latest/download/vellomir.rfm1">Download</a>
-  <p>For now it runs in RemoteFM1, the FM-1 in your browser, and not on the FM-1 itself. Drop the file on <a href="https://remotefm1.com">remotefm1.com</a>, or open it there.</p>
+<div class="more"><a class="key" href="controls/">Controls</a><button class="key" type="button" aria-haspopup="dialog">Credits</button></div>
+
+<section class="get" aria-label="Download">
+  <div>
+    <a class="download" href="https://github.com/clectric-audio/vellomir/releases/latest/download/vellomir.fwsc">Download for the FM-1</a>
+    <p>Put it on with <a href="https://remotefm1.com/installer/">RemoteFM1's installer</a>.</p>
+  </div>
+  <div>
+    <a class="download" href="https://github.com/clectric-audio/vellomir/releases/latest/download/vellomir.rfm1">Download for RemoteFM1</a>
+    <p>Drop it on <a href="https://remotefm1.com">remotefm1.com</a> to play.</p>
+  </div>
 </section>
 
-<footer>
-  <p><a href="https://github.com/clectric-audio/vellomir">Free and open source</a>, by clectric.audio</p>
-  <div><a class="key" href="controls/">Controls</a><button class="key" type="button" aria-haspopup="dialog">Credits</button></div>
-</footer>
+<footer><a href="https://github.com/clectric-audio/vellomir">Free and open source</a>, by clectric.audio</footer>
 
 <dialog aria-label="Credits">
   <div>
@@ -157,6 +170,6 @@ for (const e of ['playing', 'pause', 'ended', 'error', 'volumechange']) film.add
 if (!calm) run(false);
 
 const credits = document.querySelector('dialog');
-document.querySelector('footer button').onclick = () => credits.showModal();
+document.querySelector('.more button').onclick = () => credits.showModal();
 credits.onclick = (e) => { if (e.target === credits) credits.close() };     // beside the text
 </script>

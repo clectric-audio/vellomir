@@ -1,21 +1,22 @@
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
 # Gets a release ready, and publishes nothing. A person starts it (Actions, release, Run workflow) with the version. It
-# builds and tests the .rfm1 from the branch's newest commit, then leaves it in a draft of the release, which only the
-# project's own people see. (On its way there the file is on the run's page for a day, for anybody signed in to GitHub.)
-# Publishing the draft, by hand, makes the tag and the release (docs/REMOTEFM1.md). When it fails, start it again before
-# you publish: the draft then gets the new file. What is public it never changes.
+# builds and tests the file for an FM-1 and the one for RemoteFM1 from the branch's newest commit, then leaves them in
+# a draft of the release, which only the project's own people see. (On their way there they are on the run's page for a
+# day, for anybody signed in to GitHub.) Publishing the draft, by hand, makes the tag and the release
+# (docs/REMOTEFM1.md). When it fails, start it again before you publish: the draft then gets the new files. What is
+# public it never changes.
 name: release
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "The new version, like 1.0.0", required: true }
+      version: { description: "The new version, like 1.1.0", required: true }
 permissions: {}                                             # each job has its own
 concurrency: release
 env:
   VERSION: ${{ inputs.version }}
 jobs:
-  rfm1:                                                     # builds and tests: other people's programs run here
+  files:                                                    # builds and tests: other people's programs run here
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: { contents: read }
@@ -42,33 +43,40 @@ jobs:
           git -C "$RUNNER_TEMP/emsdk" checkout -q "$EMSDK"
           "$RUNNER_TEMP/emsdk/emsdk" install 6.0.10
           "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.10
+          fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk     # (pinned: fm1-base/tools/toolchain.lock)
       - name: Build and test
         run: |
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           tools/release.sh "$VERSION" app/build/fm1vst
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9     # v7.0.2
         with:
-          name: rfm1
-          path: app/build/release/*.rfm1
+          name: files
+          path: app/build/release/
           if-no-files-found: error
           overwrite: true                                   # (when the job is run once more)
           retention-days: 1
   draft:                                                    # the only one that may write, and it runs nothing but this
-    needs: rfm1
+    needs: files
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
-        with: { name: rfm1 }
-      - name: Leave it in a draft
+        with: { name: files }
+      - name: Leave them in a draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NOTES: |
+            **For the FM-1:** `vellomir.fwsc`. Put it on with [RemoteFM1's installer](https://remotefm1.com/installer/), under "Install a package file from here". The [README](https://github.com/clectric-audio/vellomir#readme) says how to put the next version on, and how to go back.
+
+            **For RemoteFM1:** `vellomir.rfm1`. Drop it on [remotefm1.com](https://remotefm1.com) to play.
         run: |
           tag=v$VERSION
-          cp "vellomir-$VERSION.rfm1" vellomir.rfm1         # the same, by the name that the site's Download asks for
-          files=("vellomir-$VERSION.rfm1" vellomir.rfm1)
+          for kind in fwsc rfm1; do                         # the same, by the names that the site's buttons ask for
+            cp "vellomir-$VERSION.$kind" "vellomir.$kind"
+          done
+          files=("vellomir-$VERSION".{fwsc,rfm1} vellomir.{fwsc,rfm1} firmware.json LICENSES.txt)
           tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
           if grep -qxF "refs/tags/$tag" <<< "$tags"; then
             echo "::error::There is a tag $tag already. What is public stays as it is: take the next version"
@@ -80,5 +88,5 @@ jobs:
             gh release upload "$tag" "${files[@]}" --clobber
           else
             gh release create "$tag" "${files[@]}" --draft --target "$GITHUB_SHA" --title "vellomir $VERSION" --notes \
-              "Drop vellomir.rfm1 on https://remotefm1.com and press PLAY. It is not for an FM-1 itself yet."
+              "$NOTES"
           fi

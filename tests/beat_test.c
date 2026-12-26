@@ -100,7 +100,7 @@ static void dry(uint32_t env, uint32_t drum, float vel)              /* a hit wi
     beat_hit(0, drum, vel);
     bt_hit[drum][0].room = 0.0f;
 }
-static void blow(double secs)                                        /* the air */
+static void air_for(double secs)                                     /* the air */
 {
     empty(secs, 64);
     for (uint32_t k = 0; k < len; k += 64u)
@@ -672,14 +672,14 @@ static void air(uint32_t env, const char *dir)
         {50, 250, "what is between 50 and 250 Hz, of the whole, dB"},
         {1000, 6000, "what is between 1 and 6 kHz, of the whole, dB"},
     };
-    double all, wear[3], lean, alike, drops = 0.0;
+    double all, wear[3], lean, alike, pings = 0.0;
     span_t side = NONE;
     now(env, "air");
     start(env, 0.35f);
-    blow(6.0), blow(150.0);
+    air_for(6.0), air_for(150.0);
     listen();
     check("loudness, LUFS", lufs(0.0, 149.9), LOUD[env] - 1.0, LOUD[env] + 1.0);
-    check("the most it swells or sinks within 10 s, dB", moves(10.0, 149.9), 0.0, env ? 2.0 : 3.0);   /* (0: wind) */
+    check("the most it swells or sinks within 10 s, dB", moves(10.0, 149.9), 0.0, env ? 2.0 : 3.0);   /* (0 moves more) */
     check("       within 20 s", moves(20.0, 149.9), 0.0, env ? 2.0 : 4.0);
     check("highest peak, dBFS", dB(peak()), -34.0, -24.0);
     check("mean (DC), dBFS", dB(fabs(mean(outl)) + fabs(mean(outr))), -200.0, -60.0);
@@ -693,7 +693,7 @@ static void air(uint32_t env, const char *dir)
     middle(BAND[env].lo, BAND[env].hi);
     check(BAND[env].say, strength(work, 0.0, 149.9) - all, -5.0, 0.0);
     check("how far a steady tone would stand out, dB", steady_tone(), 0.0, 3.0);
-    if (env < 2u) {                      /* (the rain covers it) */
+    if (env < 2u) {                      /* (the third one's air covers it) */
         check("the hiss swells with each turn of the record by, dB", swell(), 0.3, 1.2);
         check("       what is over 5 kHz, of the whole, dB", strength(work, 0.0, 149.9) - all, -12.7, -9.7);
     }
@@ -701,18 +701,18 @@ static void air(uint32_t env, const char *dir)
     wav(dir, "air", env);
     for (int i = 0; i < 3; i++) {
         start(env, i == 1 ? 0.35f : 0.5f * (float)i);
-        blow(4.0), blow(100.0);
+        air_for(4.0), air_for(100.0);
         listen(), wear[i] = lufs(0.0, 99.9);
     }
     check("wear 0.35 is louder than 0 by, dB", wear[1] - wear[0], 0.5, 5.0);
     check("       1 than 0.35", wear[2] - wear[1], 1.0, 6.0);
     start(env, 0.35f);
     for (uint32_t k = 0; k < at(100.0); k += 64u) {
-        float l[64] = {0}, r[64] = {0}, was = ar.drop_due;
+        float l[64] = {0}, r[64] = {0}, was = ar.ping_due;
         air_render(l, r, 64);
-        drops += (ar.drop_due > was) * 0.01;
+        pings += (ar.ping_due > was) * 0.01;
     }
-    check("near drops a second", drops, env == 2u ? 1.2 : 0.0, env == 2u ? 2.4 : 0.0);
+    check("short soft rings a second", pings, env == 2u ? 1.2 : 0.0, env == 2u ? 2.4 : 0.0);
 }
 
 /* the dust alone, ten minutes of it. A tick is what has 4 ms of nothing before it */
@@ -774,16 +774,16 @@ static void melt(void)                   /* from one outside to another */
     double most = 0.0;
     snprintf(who, sizeof who, "melting");
     start(0, 0.35f);
-    blow(6.0);
+    air_for(6.0);
     snd.env = 2;
-    blow(2.8);
+    air_for(2.8);
     check("a new environment, after 2.8 s: how much of the old one is there", ar.here[0], 0.01, 0.15);
-    blow(0.3);
+    air_for(0.3);
     check("       after 3.1 s: 0", ar.here[0], 0.0, 0.0);
     start(0, 0.35f);
-    blow(6.0);
+    air_for(6.0);
     snd.env = 2;
-    blow(8.0);
+    air_for(8.0);
     listen();
     for (double t = 0.1; t < 7.5; t += 0.1)
         most = fmax(most, fabs(lufs(t, 0.4) - lufs(t - 0.1, 0.4)));
@@ -801,7 +801,7 @@ static void cost(void)                   /* limits that only a mistake would rea
     play(score, n, 100.0, 64);
     check("64 frames of the beat, us on this computer", (double)(clock() - c) * 64e6 / CLOCKS_PER_SEC / len, 0, 60);
     c = clock();
-    blow(100.0);
+    air_for(100.0);
     check("       of the air", (double)(clock() - c) * 64e6 / CLOCKS_PER_SEC / len, 0, 30);
     check("memory, bytes", sizeof bt + sizeof ar, 0, 4096);
     check("       in the pool", sizeof bt_line + sizeof bt_hit, 0, 24576);
