@@ -11,91 +11,53 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FIVE = ["body", "key", "knob", "led", "bezel"]
-ALL = ["body", "label", "bed", "key", "hi", "lo", "keyText", "knob", "mark", "bezel", "lcd", "ink", "led", "ledOff"]
+sys.path.insert(0, str(ROOT / "fm1-base/tools"))
+import rfm1_pack                                        # noqa: E402  (reads and writes a module's sections)
 
-
-def leb(n):
-    out = bytearray()
-    while True:
-        n, b = n >> 7, n & 0x7F
-        out.append(b | (0x80 if n else 0))
-        if not n:
-            return bytes(out)
-
-
-def unleb(d, i):
-    n = s = 0
-    while True:
-        b = d[i]
-        n |= (b & 0x7F) << s
-        i, s = i + 1, s + 7
-        if not b & 0x80:
-            return n, i
-
-
-def sections(d):
-    """a WebAssembly module's sections: [(id, its custom name or None, all its bytes)]"""
-    if d[:8] != b"\0asm\x01\0\0\0":
-        raise SystemExit("not a WebAssembly module")
-    out, i = [], 8
-    while i < len(d):
-        kind, (n, j) = d[i], unleb(d, i + 1)
-        name = None
-        if kind == 0:
-            k, a = unleb(d, j)
-            name = d[a:a + k].decode()
-        out.append((kind, name, d[i:j + n]))
-        i = j + n
-    return out
-
-
-def custom(name, body):
-    b = leb(len(name)) + name.encode() + body
-    return b"\0" + leb(len(b)) + b
+COLOURS = "body label bed key hi lo keyText knob mark bezel lcd ink led ledOff"         # all of these, or these five:
+FIVE = "body key knob led bezel"
 
 
 def picture(path):
-    p = ROOT / path
-    d = p.read_bytes()
-    if not (d[:8] == b"\x89PNG\r\n\x1a\n" or d[:3] == b"\xff\xd8\xff"):
-        raise SystemExit(f"{path}: neither PNG nor JPEG")
-    if len(d) > 4 << 20:
-        raise SystemExit(f"{path}: over 4 MiB")
-    return d
+    data = (ROOT / path).read_bytes()
+    if len(data) > 4 * 1024 * 1024 or not data.startswith((b"\x89PNG", b"\xff\xd8")):
+        sys.exit(f"{path}: a skin's picture is a PNG or a JPEG, 4 MiB at most")
+    return data
 
 
 def skin():
-    """the skin's sections, from RemoteFM1Metadata.json"""
-    s = json.loads((ROOT / "RemoteFM1Metadata.json").read_text()).get("skin")
-    if not s:
-        raise SystemExit("RemoteFM1Metadata.json has no skin")
-    dim, theme = s.get("dim", 0), s.get("theme")
-    if not 0 <= dim <= 0.8:
-        raise SystemExit("skin.dim: 0 to 0.8")
-    if theme is not None and (sorted(theme) not in (sorted(FIVE), sorted(ALL))
-                              or not all(re.fullmatch("#[0-9A-Fa-f]{6}", c) for c in theme.values())):
-        raise SystemExit("skin.theme: the five colours, or all fourteen, each #RRGGBB")
-    head = {"skin": 1, "dim": dim} | ({"theme": theme} if theme else {})
-    out = [custom("rfm1.skin", json.dumps(head, separators=(",", ":")).encode())]
-    for key, name in (("background", "rfm1.skin.background"), ("landscape", "rfm1.skin.background.landscape")):
-        if key in s:
-            out.append(custom(name, picture(s[key])))
-    return out
+    """the skin's sections, out of RemoteFM1Metadata.json"""
+    want = json.loads((ROOT / "RemoteFM1Metadata.json").read_text())["skin"]
+    if want["dim"] < 0 or want["dim"] > 0.8:
+        sys.exit("a skin's dim is 0 to 0.8")
+    if set(want["theme"]) not in (set(COLOURS.split()), set(FIVE.split())):
+        sys.exit(f"a skin's theme has these colours: {COLOURS}, or only {FIVE}")
+    for role, colour in want["theme"].items():
+        if not re.fullmatch(r"#[\dA-Fa-f]{6}", colour):
+            sys.exit(f"the theme's {role} is {colour}, and not #RRGGBB")
+    head = json.dumps(dict(skin=1, dim=want["dim"], theme=want["theme"]), separators=(",", ":"))
+    return (rfm1_pack.section("rfm1.skin", head.encode())
+            + rfm1_pack.section("rfm1.skin.background", picture(want["background"]))
+            + rfm1_pack.section("rfm1.skin.background.landscape", picture(want["landscape"])))
 
 
-def main():
-    src, dst = sys.argv[1:3]
-    d = Path(src).read_bytes()
-    parts = [b for _, name, b in sections(d) if not (name or "").startswith("rfm1.skin")]
-    if not any(name == "rfm1" for _, name, _ in sections(d)):
-        raise SystemExit(f"{src}: no rfm1 section: not an .rfm1")
-    out = d[:8] + b"".join(parts + skin())
-    Path(dst).write_bytes(out)
-    print(f"{dst}  {len(out)} B, the skin {len(out) - 8 - sum(map(len, parts))} B of it")
+def main(src, dst):
+    old = Path(src).read_bytes()
+    new, at, seen = old[:8], 8, set()
+    for kind, start, end in rfm1_pack.sections(old):
+        name = "" if kind else rfm1_pack.name(old, start)[0]
+        seen.add(name)
+        if not name.startswith("rfm1.skin"):            # (an older skin goes)
+            new += old[at:end]
+        at = end
+    if "rfm1" not in seen:
+        sys.exit(f"{src}: it has no rfm1 section, so it is not an .rfm1")
+    add = skin()
+    Path(dst).write_bytes(new + add)
+    print(f"{dst}  {len(new) + len(add)} B, the skin {len(add)} B of it")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        raise SystemExit(__doc__)
-    main()
+        sys.exit(__doc__)
+    main(*sys.argv[1:])

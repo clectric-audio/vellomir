@@ -2,7 +2,8 @@
 
 vellomir is Copyright (C) 2026 clectric.audio, under MPL-2.0 ([LICENSE](LICENSE)). `app/app.c`, `app/app.h` and
 `app/fm1.toml` started as fm1-base's template, and `app/tests/remote_test.mjs` follows one of its tests: Copyright (C)
-2026 Charles Vestal, MPL-2.0. The code files keep that notice.
+2026 Charles Vestal, MPL-2.0. A few lines of `app/tests/companion_test.py` follow another: Copyright (C) 2026 Henri
+David, MPL-2.0. The code files keep these notices.
 
 Nothing in the firmware may be under a licence stricter than MPL-2.0. MIT, BSD and Apache-2.0 are fine. GPL code is not.
 

@@ -2,22 +2,24 @@
 # Copyright (C) 2026 clectric.audio
 # Gets a release ready, and publishes nothing. A person starts it (Actions, release, Run workflow) with the version. It
 # builds and tests the .rfm1 from the branch's newest commit, then leaves it in a draft of the release, which only the
-# project's own people see. Publishing the draft, by hand, makes the tag and the release (docs/REMOTEFM1.md). When it
-# fails, start it again before you publish: the draft then gets the new file. What is public it never changes.
+# project's own people see. (On its way there the file is on the run's page for a day, for anybody signed in to GitHub.)
+# Publishing the draft, by hand, makes the tag and the release (docs/REMOTEFM1.md). When it fails, start it again before
+# you publish: the draft then gets the new file. What is public it never changes.
 name: release
 on:
   workflow_dispatch:
     inputs:
       version: { description: "The new version, like 0.1.0", required: true }
-permissions:
-  contents: write                                           # for the draft: builds and tests do not get the token
+permissions: {}                                             # each job has its own
 concurrency: release
+env:
+  VERSION: ${{ inputs.version }}
 jobs:
-  rfm1:
+  rfm1:                                                     # builds and tests: other people's programs run here
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions: { contents: read }
     env:
-      VERSION: ${{ inputs.version }}
       EMSDK: a2b92777574c2feda07994cd4f1079a3dfc151f8       # emscripten-core/emsdk: its tag 6.0.10
       FM1VST: b76c291adecb616d6e66bad3b4e080fc0e947db2      # Quixotic7/FM1VST: tools/rfm1_check.py, run and not kept
     steps:
@@ -44,13 +46,27 @@ jobs:
         run: |
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           tools/release.sh "$VERSION" app/build/fm1vst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9     # v7.0.2
+        with:
+          name: rfm1
+          path: app/build/release/*.rfm1
+          if-no-files-found: error
+          overwrite: true                                   # (when the job is run once more)
+          retention-days: 1
+  draft:                                                    # the only one that may write, and it runs nothing but this
+    needs: rfm1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: { name: rfm1 }
       - name: Leave it in a draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           tag=v$VERSION
-          cd app/build/release
           cp "vellomir-$VERSION.rfm1" vellomir.rfm1         # the same, by the name that the site's Download asks for
           files=("vellomir-$VERSION.rfm1" vellomir.rfm1)
           tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')

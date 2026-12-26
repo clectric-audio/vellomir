@@ -15,7 +15,7 @@ credits = "Inspired by Brian Eno and David Bowie. Built on fm1-base and felucca-
 # firmware.json (fm1-base/docs/FIRMWARE-JSON.md): the build writes it from these and the keys above. An install page is
 # for a package that goes on an FM-1, later
 title = "vellomir"             # without it firmware.json gives the USB maker as the firmware's name
-author = "clectric.audio"      # without it the .rfm1 takes the name on the repository's first commit
+author = "clectric.audio"      # without it the .rfm1 takes a name out of git's history
 tagline = "Slow generative music for any room"
 description = "Press PLAY, and vellomir makes slow music that never comes round twice: dusty half-time drums, deep bass, held chords, a far voice and drifting loops. The PLACE knob (PRESETS on an FM-1) takes you to three different places. Every knob and button answers at once. Leave it alone and it melts into the room."
 site = "https://vellomir.clectric.audio/"

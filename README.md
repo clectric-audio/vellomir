@@ -10,9 +10,11 @@ comes round.
 It is made to be left alone. Every knob and button answers at once; let go, and it melts into the room.
 [docs/DESIGN.md](docs/DESIGN.md) has the rule behind that, and how it is tested.
 
-It runs in [RemoteFM1](https://remotefm1.com), the FM-1 in a browser, on a phone or in a music program. The file for it
-is on [vellomir.clectric.audio](https://vellomir.clectric.audio). **This is an early version. There is no package to
-install on an FM-1 itself yet.**
+**To hear it,** press PLAY on [vellomir.clectric.audio](https://vellomir.clectric.audio). **To play it,** download the
+file there, drop it on [remotefm1.com](https://remotefm1.com) and press PLAY. RemoteFM1 is the FM-1 in a browser, on a
+phone or in a music program.
+
+**This is an early version. There is no package to install on an FM-1 itself yet.**
 
 ## Playing it
 
@@ -48,10 +50,11 @@ lights go down.
 
 What you leave is kept by itself: it is there again the next time.
 
-**MIDI.** It follows a MIDI clock, start, stop and song position. What it plays goes out: the keys on channel 1, bass 2,
-pad 3, loops 4, voice 5, what comes round of yours 6, beat 10. Notes sent to it, on channel 1 or any channel that the
-music does not use, sound like the keys, but are not moved to a note that fits. A pedal, pressure and the modulation
-wheel work too. Every setting but BLUETOOTH has a controller: [docs/SETTINGS.md](docs/SETTINGS.md).
+**MIDI.** It follows a MIDI clock, start, stop and song position; above 103 beats a minute, at half the speed. What it
+plays goes out: the keys on channel 1, bass 2, pad 3, loops 4, voice 5, what comes round of yours 6, beat 10. Notes sent
+to it, on channel 1 or any channel that the music does not use, sound like the keys, but are not moved to a note that
+fits. A pedal, pressure and the modulation wheel work too. Every setting but BLUETOOTH has a controller:
+[docs/SETTINGS.md](docs/SETTINGS.md).
 
 **A screen reader** hears what every button and every knob but MASTER does
 ([fm1-reader](https://github.com/charlesvestal/fm1-reader)): on the emulator's page and, in RemoteFM1, on the Ableton
@@ -71,8 +74,9 @@ Or one at a time:
     python3 -m http.server -d app/build         # then open http://localhost:8000/emu/
 
 This needs a C compiler, Python 3.11 or later with Pillow 11.2.1 or later, and FriBiDi (on Debian and Ubuntu:
-`libfribidi0`). The emulator and the `.rfm1` also need Node and [Emscripten](https://github.com/emscripten-core/emsdk)
-(6.0.10 is the version used here); without them the tests leave these two out, and say so.
+`libfribidi0`). The emulator and the `.rfm1` also need Node 22.7 or later and
+[Emscripten](https://github.com/emscripten-core/emsdk) (6.0.10 is the version used here); without them the tests leave
+these two out, and say so.
 
 On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on the page of
 [remotefm1.com](https://remotefm1.com).

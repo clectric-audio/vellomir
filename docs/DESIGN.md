@@ -13,7 +13,8 @@ The idea is Brian Eno's: music that leaves room for every kind of attention and 
 is good to listen to.
 
 1. **What you set stays set.** It never changes a setting. It strays a little around it, slowly, and comes back.
-2. **What you do is heard and seen at once.** A knob within a third of a second, a layer within one.
+2. **What you do is heard and seen at once.** A knob within about half a second, a layer or another place within about
+   a beat.
 3. **When you let go, it melts in.** Within half a minute the lights go down and the picture is quiet again. What you
    played comes round as part of the place, farther away, and softer each time, until it is gone.
 4. **Nothing stands out.** No fills, no drops, no flash. When it strays from what you set, it takes ten seconds or more.
@@ -47,4 +48,5 @@ whole.)
 | 3 | `tests/music_test.c`: the player's notes come back softer each time and go |
 | 5 | `tests/music_test.c`: no half minute is like another, every minute is like the whole |
 | 6, 7 | `app/tests/controls.txt` |
+| The sound | `tests/calm_test.py`: each place, left alone, is as loud and has the same colour as when its owner approved it, within 0.2 dB |
 | The screen | `tests/scene_test.py`: one hue, no flash, no writing, and every control's shape different from the others with the colour taken away |
