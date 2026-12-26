@@ -23,7 +23,7 @@
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 #define APP_BTDEV                        /* Bluetooth MIDI devices (lib/btdev.h) */
 /* the buttons' names for a host that asks for no live ones (RemoteFM1 on iOS, the plugin); app.c has those */
-#define APP_BUTTON_NAMES {"BEAT", "BASS", "PAD", "LOOPS", "VOICE", "AIR", "HOME", "SAVE", "PULSE", "NEW", "PLAY", \
+#define APP_BUTTON_NAMES {"BEAT", "BASS", "PAD", "LOOPS", "VOICE", "DUST", "HOME", "SAVE", "PULSE", "NEW", "PLAY", \
                           "KEEP", "OCT-", "OCT+"}
 #define APP_BLE_AT_BOOT (!vellomir_ble_off())   /* Bluetooth at power-on: as the player left it (REC held) */
 int vellomir_ble_off(void);

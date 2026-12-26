@@ -20,7 +20,7 @@
 
 /* ------------------------------------------------------------------ sound --- */
 enum { D_KICK, D_SNARE, D_RIM, D_HAT, D_OPEN, D_SHAKE, NDRUMS };
-/* the pitched parts; L_BEAT and L_AIR have no notes */
+/* the pitched parts; L_BEAT and L_DUST have no notes */
 enum { P_BASS, P_PAD, P_LOOPS, P_VOICE, P_KEYS, P_KEPT, NPARTS };   /* P_KEPT: a key's note coming round again, farther off */
 
 /* how the sound is to be now; the sound glides there */
@@ -62,7 +62,7 @@ static void beat_init(void);
 static void beat_hit(uint32_t at, uint32_t drum, float vel);         /* at: the half-rate frame of the next beat_render */
 static void beat_render(float *l, float *r, float *far, uint32_t n);   /* adds the beat; far: what the room gets of it */
 static void beat_quiet(void);            /* silence now */
-static void air_render(float *l, float *r, uint32_t n);              /* adds the air: dust, hiss, what is outside */
+static void air_render(float *l, float *r, uint32_t n);              /* the layer DUST: hiss, dust, what is outside */
 
 /* ------------------------------------------------------------------ music --- */
 #define LOOPS_MAX 8

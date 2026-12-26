@@ -42,7 +42,7 @@ JUMP, FLASH = 0.5, 1.5                                  # per cent from one pict
 POP = 9.0                                               # the same for any 8 x 8 pixels, by itself
 # the controls whose shapes are dots or keys side by side: a seed head, twelve places, a row of keys, steps, a dot that
 # repeats, dots that hop, fall on a line or leave a ring, specks
-ROWS = "NOTES ROOT KEYS_LEVEL OCTAVE PULSE SWING SNAP MIDI_NOTES MIDI_CLOCK AIR AIR_LEVEL".split()
+ROWS = "NOTES ROOT KEYS_LEVEL OCTAVE PULSE SWING SNAP MIDI_NOTES MIDI_CLOCK DUST DUST_LEVEL".split()
 failed = []
 colours = set()
 
@@ -307,7 +307,7 @@ def truth():
     ImageDraw.Draw(right).rectangle((192, 100, 239, 239), fill=255)
 
     def most(name, where, *script):
-        script = ["wait 5000", "turn PRESET 2", "midi B0 6A 00", "midi B0 6B 00", *script]         # (no VOICE, no AIR)
+        script = ["wait 5000", "turn PRESET 2", "midi B0 6A 00", "midi B0 6B 00", *script]         # (no VOICE, no DUST)
         return max(bright(lines(im).point(lambda v: 255 * (v > 10)), side)           # (10: more than its grain)
                    for im in film(f"truth-{name}", script) for side in where)
     some = ["wait 250", "picture"] * 80
@@ -348,7 +348,7 @@ def uses():
             yield f"{name} least", family, cc(n, 0)
             yield f"{name} most", family, cc(n, 127)
             yield f"{name} middle", family, cc(n, 60)
-    for b, name in zip("FX SEL ENV LFO EDIT GLO".split(), "BEAT BASS PAD LOOPS VOICE AIR".split()):
+    for b, name in zip("FX SEL ENV LFO EDIT GLO".split(), "BEAT BASS PAD LOOPS VOICE DUST".split()):
         yield f"{name} button, off", name, [f"press {b}", f"release {b}"]
         yield f"{name} button, on", name, [f"press {b}", f"release {b}"]
     held = ["press REC", "wait 1600", "release REC"]

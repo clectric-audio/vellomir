@@ -902,8 +902,8 @@ int32_t app_param_set(uint32_t i, int32_t v)
  * that gives a knob or the keys another job, their names say so. Ten characters at most, five draw best */
 #ifdef PLAT_RFM1
 static const char *const PANEL[8 + NB] = {"TEMPO", "DRIFT", "PLACE", "NOTES", "TONE", "SPACE", "WEAR", "LEVEL",
-                                          "BEAT", "BASS", "PAD", "LOOPS", "VOICE", "AIR", "HOME", "SAVE", "PULSE", "NEW",
-                                          "PLAY", "KEEP", "OCT-", "OCT+"};
+                                          "BEAT", "BASS", "PAD", "LOOPS", "VOICE", "DUST", "HOME", "SAVE", "PULSE",
+                                          "NEW", "PLAY", "KEEP", "OCT-", "OCT+"};
 [[clang::export_name("rfm1_labels_epoch")]] int32_t rfm1_labels_epoch(void)
 {
     uint32_t b = knob_button();

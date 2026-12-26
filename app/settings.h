@@ -8,13 +8,13 @@
 
 enum { ENVS = 3 };                       /* the environments */
 /* the layers, in the order of their buttons (FX SEL ENV LFO EDIT GLO) */
-enum { L_BEAT, L_BASS, L_PAD, L_LOOPS, L_VOICE, L_AIR, NLAYERS };
+enum { L_BEAT, L_BASS, L_PAD, L_LOOPS, L_VOICE, L_DUST, NLAYERS };
 
 enum {
     S_ENV,                                                                             /* 1 */
     S_TEMPO, S_DRIFT, S_NOTES, S_TONE, S_SPACE, S_WEAR, S_ROOT,                     /* 2..8 */
-    S_BEAT, S_BASS, S_PAD, S_LOOPS, S_VOICE, S_AIR,                                    /* 9..14 */
-    S_BEAT_LEVEL, S_BASS_LEVEL, S_PAD_LEVEL, S_LOOPS_LEVEL, S_VOICE_LEVEL, S_AIR_LEVEL,   /* 15..20 */
+    S_BEAT, S_BASS, S_PAD, S_LOOPS, S_VOICE, S_DUST,                                   /* 9..14 */
+    S_BEAT_LEVEL, S_BASS_LEVEL, S_PAD_LEVEL, S_LOOPS_LEVEL, S_VOICE_LEVEL, S_DUST_LEVEL,  /* 15..20 */
     S_SWING, S_KEYS_LEVEL, S_OCTAVE, S_PULSE, S_KEEP, S_SNAP, S_MIDI_NOTES, S_MIDI_CLOCK, S_BLE,   /* 21..29 */
     NSET
 };
@@ -42,13 +42,13 @@ static const setting_t SET[NSET] = {
     [S_PAD] = {0, 1, 1, 104, 1, "PAD"},                     /* the held chords */
     [S_LOOPS] = {0, 1, 1, 105, 1, "LOOPS"},                 /* the loops, each of another length */
     [S_VOICE] = {0, 1, 1, 106, 1, "VOICE"},                 /* the far voice */
-    [S_AIR] = {0, 1, 1, 107, 1, "AIR"},                     /* the record's surface, and what is outside */
+    [S_DUST] = {0, 1, 1, 107, 1, "DUST"},                   /* the record's surface, and what is outside */
     [S_BEAT_LEVEL] = {0, 100, 70, 108, 1, "BEAT LEVEL"},    /* how loud the drums are: 70 is as the place has them */
     [S_BASS_LEVEL] = {0, 100, 70, 109, 1, "BASS LEVEL"},    /* the same for the bass */
     [S_PAD_LEVEL] = {0, 100, 70, 110, 1, "PAD LEVEL"},      /* for the held chords */
     [S_LOOPS_LEVEL] = {0, 100, 70, 111, 1, "LOOPS LEVEL"},  /* for the loops */
     [S_VOICE_LEVEL] = {0, 100, 70, 112, 1, "VOICE LEVEL"},  /* for the far voice */
-    [S_AIR_LEVEL] = {0, 100, 70, 113, 1, "AIR LEVEL"},      /* for the air */
+    [S_DUST_LEVEL] = {0, 100, 70, 113, 1, "DUST LEVEL"},    /* for the dust */
     [S_SWING] = {0, 100, 40, 24, 1, "SWING"},               /* pairs of notes from even to long and short */
     [S_KEYS_LEVEL] = {0, 100, 70, 114, 0, "KEYS LEVEL"},    /* how loud the keys are */
     [S_OCTAVE] = {-2, 2, 0, 115, 0, "OCTAVE"},              /* the panel's keys, down or up */

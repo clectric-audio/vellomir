@@ -39,7 +39,7 @@ Press PLAY. Then turn things, and leave them.
 | KNOB2 | TONE | From dark to light |
 | KNOB3 | SPACE | From close to far away |
 | KNOB4 | WEAR | From a new record to an old one |
-| FX SEL ENV LFO EDIT GLO | BEAT BASS PAD LOOPS VOICE AIR | Each layer, on or off. Held, KNOB1 is its level |
+| FX SEL ENV LFO EDIT GLO | BEAT BASS PAD LOOPS VOICE DUST | Each layer, on or off. Held, KNOB1 is its level |
 | SEQ | NEW | New loops, bass and beat in the same place |
 | The keys | The keys | Play along: they give the nearest note that fits. While the music plays, your notes come round every four bars, softer each time, until they are gone |
 | REC | KEEP | Your notes come round for good, the last 24 of them. HOME lets them go |

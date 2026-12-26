@@ -558,7 +558,7 @@ static void sc_follow(void)
     sc.beat = mus_view.playing ? 0.5f * ((float)(mus_view.beats & 1u) + mus_view.beat) : beat - fm_floorf(beat);
     for (i = 0; i < NLAYERS; i++)
         sc.layer[i] = sc_toward(sc.layer[i], snd_view.layer[i], i == L_PAD ? 2.0f : 0.5f);
-    sc.layer[L_AIR] = sc.run * (set_get(S_AIR) ? set_frac(S_AIR_LEVEL) : 0.0f);      /* (always there while it runs) */
+    sc.layer[L_DUST] = sc.run * (set_get(S_DUST) ? set_frac(S_DUST_LEVEL) : 0.0f);   /* (always there while it runs) */
     if (mus_view.drum_hits[D_KICK] != sc.kicks) {
         sc.kicks = mus_view.drum_hits[D_KICK];
         sc.kick = sc_heard(snd.level[L_BEAT]) * mus_view.drum_vel[D_KICK];
@@ -644,9 +644,9 @@ static void sc_env1(void)
         sc_haze(x + 40.0f * sc_wander(1, 23000), y - 56.0f + 14.0f * sc_wander(2, 19000), 150.0f, 92.0f,
                 19.0f + 10.0f * pad);
         sc_put_ball(x, y, r, 84.0f + 44.0f * bass, 3.0f);
-        for (i = 0; i < 24u; i++) {          /* the air: far points of light, each breathing in its own time */
+        for (i = 0; i < 24u; i++) {          /* the dust: far points of light, each breathing in its own time */
             const float dx = sc_rnd(i * 3u + 5u) * 240.0f - x, dy = sc_rnd(i * 3u + 6u) * 236.0f - y;
-            const float lv = (0.3f + sc.layer[L_AIR]) * 56.0f * (1.0f + sc_wave(6000u + i * 311u));
+            const float lv = (0.3f + sc.layer[L_DUST]) * 56.0f * (1.0f + sc_wave(6000u + i * 311u));
             sc_spot(x + dx * out, y + dy * out, -1.1f - 0.7f * sc_rnd(i * 3u + 7u), 1.2f, lv);
             if (out != was || sc.zoom != zoom)       /* they rush: a line from where they were */
                 sc_line(120.0f + (x + dx * was - 120.0f) * zoom / sc.zoom,
@@ -791,7 +791,7 @@ static void sc_env2(void)
 /* ------------------------------------------------------------- environment 3 --- */
 /* A wide dark plane, seen at a slant. Every loop has its place: its note lands there and sends out rings. The pad is a
  * long light down its middle, and the rings bend it; the bass makes it sway slowly, the voice is a second light that
- * drifts, the air small rings everywhere */
+ * drifts, the dust small rings everywhere */
 #define SC_HITS 20u
 static struct { float x, y, age, life, lv, r, now; } sc_hit[SC_HITS];   /* r: its outer ring; now: its light */
 static uint32_t sc_hits;
@@ -879,7 +879,7 @@ static void sc_env3(void)
     for (met = sc.guests - met > 6u ? sc.guests - 6u : met; met != sc.guests; met++)
         sc_land(20.0f + 200.0f * sc.guest[met % 6u].at, sc.guest[met % 6u].far > 0.0f ? 124.0f : 190.0f, 3.6f,
                 sc.guest[met % 6u].hit * 1.2f);
-    if ((next -= sc.dt * sc.layer[L_AIR]) < 0.0f) {
+    if ((next -= sc.dt * sc.layer[L_DUST]) < 0.0f) {
         next = 0.12f + 0.3f * sc_rnd(sc.n);
         sc_land(sc_rnd(sc.n + 1u) * 240.0f, sc_mix(sc_edge + 6.0f, 238.0f, sc_rnd(sc.n + 2u)), 1.2f, 0.25f);
     }
@@ -993,7 +993,7 @@ static void sc_layer_shape(uint32_t layer, float open, float size, float t)
             sc_stroke(25);
         }
         break;
-    default:                             /* a drift of fine specks; the more air, the more of them */
+    default:                             /* a drift of fine specks; the more dust, the more of them */
         size = 0.4f + 0.6f * size;
         for (i = 0; i < (uint32_t)(100.0f * size) - 40u; i++) {
             float x = sc_rnd(i * 2u + 300u) + 0.05f * t * (0.6f + sc_rnd(i));
@@ -1086,10 +1086,10 @@ static void sc_shape(void)
         sc_line(x, y, x + 45.0f * sc_cos(sc_use.turn), y + 45.0f * fm_sin_turns(sc_use.turn), 1.6f, 190);
         sc_disc(x, y, 3, 190);
         break;
-    case S_BEAT: case S_BASS: case S_PAD: case S_LOOPS: case S_VOICE: case S_AIR:
+    case S_BEAT: case S_BASS: case S_PAD: case S_LOOPS: case S_VOICE: case S_DUST:
         sc_layer_shape(s - S_BEAT, open, 1, t);
         break;
-    case S_BEAT_LEVEL: case S_BASS_LEVEL: case S_PAD_LEVEL: case S_LOOPS_LEVEL: case S_VOICE_LEVEL: case S_AIR_LEVEL:
+    case S_BEAT_LEVEL: case S_BASS_LEVEL: case S_PAD_LEVEL: case S_LOOPS_LEVEL: case S_VOICE_LEVEL: case S_DUST_LEVEL:
         sc_layer_shape(s - S_BEAT_LEVEL, 1, 0.28f + 0.72f * v, t);
         break;
     case S_SWING:                        /* two dots hopping, one long, one short */
@@ -1242,7 +1242,7 @@ static void scn_show(uint32_t what, float value)
     const int again = sc_use.what == what && (sc_use.up || sc_use.lit > 0.5f);       /* its shape goes on */
     const int two = what < NSET && SET[what].hi - SET[what].lo == 1;         /* a switch: a layer (shown when its button
                                                                               * goes down too, as it is), or another */
-    const int anew = !again || (what >= NSET && what < SHOW_VOLUME) || (two && what > S_AIR && value != sc_use.v);
+    const int anew = !again || (what >= NSET && what < SHOW_VOLUME) || (two && what > S_DUST && value != sc_use.v);
     if (sc_logo_on(ms))                  /* the logo makes room at once */
         sc.logo = (ms - SC_LOGO_MS) | 1u;
     if (what == SHOW_NEW)                                    /* (again, before it is over: it goes on from there) */

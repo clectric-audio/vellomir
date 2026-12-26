@@ -210,7 +210,7 @@ static float sd_level(float x) { return x * 1.428571f * fm_exp2f(1.618f * x - 1.
 
 static void sd_controls(void)
 {
-    /* how fast the layers come in and go out: the air at once, the pad slowly */
+    /* how fast the layers come in and go out: the dust at once, the pad slowly */
     static const float IN[NLAYERS] = {0.3f, 0.3f, 0.45f, 0.3f, 0.3f, 0.06f};
     float to[NC], *a = (float *)&sd.at;
     const float *b = (const float *)&PLACE[snd.env % ENVS];
@@ -1299,10 +1299,10 @@ static void snd_render(int32_t *lr, uint32_t n, float gain)
     memset(l, 0, sizeof l);
     memset(r, 0, sizeof r);
     air_render(l, r, hn);
-    level = sd_level(sd.now[C_LEVEL + L_AIR]) * sd.run[L_AIR] * sd.tide[L_AIR];
+    level = sd_level(sd.now[C_LEVEL + L_DUST]) * sd.run[L_DUST] * sd.tide[L_DUST];
     for (i = 0; i < hn; i++)
         l[i] *= level, r[i] *= level;
-    seen[L_AIR] = sd_peak(l, r, hn);
+    seen[L_DUST] = sd_peak(l, r, hn);
     sd_tone(sd_mix[0], sd_mix[1], l, r, hn);
     sd_wear(sd_mix[0], sd_mix[1], hn);
     sd_limit(sd_mix[0], sd_mix[1], hn);

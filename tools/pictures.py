@@ -42,12 +42,12 @@ KNOBS = [(92, 107, "LEVEL"), (210, 107, "TEMPO"), (92, 225, "PLACE"), (210, 225,
          (622, 107, "NOTES"), (745, 107, "TONE"), (869, 107, "SPACE"), (993, 107, "WEAR")]
 OCTAVE = [(107, 314, "OCT-"), (192, 314, "OCT+")]
 BUTTONS = [(636 + 69 * i, y, name)
-           for y, row in ((229, "BEAT BASS PAD LOOPS VOICE AIR"), (299, "HOME SAVE PULSE NEW PLAY KEEP"))
+           for y, row in ((229, "BEAT BASS PAD LOOPS VOICE DUST"), (299, "HOME SAVE PULSE NEW PLAY KEEP"))
            for i, name in enumerate(row.split())]
 UPPER = [(117 + 62 * i, 450) for i in (0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14)]     # the keys
 LOWER = [(86 + 62 * i, 558) for i in range(16)]
 HOLES = [(117 + 62 * i, 504) for i in (3, 6, 10, 13)] + [(636 + 69 * 2.5, 264)]
-LIT_BUTTONS = "BEAT BASS PAD LOOPS VOICE AIR PLAY".split()
+LIT_BUTTONS = "BEAT BASS PAD LOOPS VOICE DUST PLAY".split()
 # by their x, how bright: the four keys that pictures.txt holds, and a loop's note far up
 LIT_KEYS = {148: 1, 396: 1, 520: 1, 675: 1, 892: 0.5}
 PRINT, INK = "#FFF8F2", "#2E1B17"               # the names on the case, on a button

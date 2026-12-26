@@ -7,8 +7,8 @@
  * per cent off: no two hits are the same, and a change of environment leaves what sounds alone. All of them go through
  * a small dark room, one worn sampler and one soft ceiling.
  *
- * The air has two parts: the surface of a record (hiss, and ticks of dust, more with snd.wear), and what is outside: a
- * row of AR_OUTSIDE for each environment. */
+ * The air, which is the layer DUST, has two parts: the surface of a record (hiss, and ticks of dust, more with
+ * snd.wear), and what is outside: a row of AR_OUTSIDE for each environment. */
 
 #define BT_N 16u                         /* frames in a step: what moves slowly is worked out once a step */
 #define BT_MS(ms) ((ms) * (HS / 1000.0f))     /* frames */
