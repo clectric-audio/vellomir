@@ -2,7 +2,7 @@
  * Copyright (C) 2026 clectric.audio */
 /* Every setting vellomir has, in one table: docs/SETTINGS.md is the same list in words. A setting's number (its place
  * here, counted from 1) and its MIDI controller never change and are never used again; new ones go at the end; 80 at
- * most (what a host app shows). The environments have numbers only, for now. */
+ * most (what a host app shows). The environments have numbers, and no names. */
 #pragma once
 #include <stdint.h>
 

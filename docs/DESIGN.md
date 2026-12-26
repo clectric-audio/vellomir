@@ -33,9 +33,8 @@ is good to listen to.
 
 ## What is never written down
 
-The places have numbers until the project's owner names them. What inspires one of them is not written down anywhere:
-not in code, comments, file names, commits or documents. (The thanks in CREDITS.md and on the site are for vellomir as a
-whole.)
+The places have numbers, and no names. What inspires one of them is not written down anywhere: not in code, comments,
+file names, commits or documents. (The thanks in CREDITS.md and on the site are for vellomir as a whole.)
 
 ## How it is checked
 
