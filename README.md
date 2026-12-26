@@ -100,7 +100,7 @@ On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on
 
 ## Thanks and licences
 
-vellomir is inspired by Brian Eno and David Bowie, with thanks. It is built on
+vellomir is inspired by David Bowie, Brian Eno, and the Bristol Sound. It is built on
 [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and
 [felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita ([CREDITS.md](CREDITS.md)). The FM-1 is
 made by M-VAVE; vellomir is not one of its products.
