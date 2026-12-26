@@ -7,8 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vellomir: the controls</title>
 <meta name="description" content="What the knobs, buttons and keys do in vellomir, slow music for the FM-1.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF8F2">
 <meta name="theme-color" content="#000000">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://vellomir.clectric.audio/controls/">
 <link rel="icon" href="../site/icon.png" type="image/png" sizes="96x96">
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml" sizes="any">
@@ -21,17 +22,18 @@
 <meta property="og:image:alt" content="vellomir, and an orange FM-1">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-/* the same look as ../index.html */
-:root { --lit: #FFC9A6; --face: #EC7840; --edge: clamp(1.25rem, 4vw, 3.5rem) }
+/* the same two looks as ../index.html */
+:root { --face: #EC7840; --edge: clamp(1.25rem, 4vw, 3.5rem); --page: #000; --ink: #FFC9A6; --soft: #DFA184; --head: var(--face); --over: #FFF; --name: #FFF0E2 }
+@media (prefers-color-scheme: light) { :root { --page: #FFF8F2; --ink: #3A1508; --soft: #7A3C20; --head: #AE4617; --over: #000; --name: #000 } }
 * { box-sizing: border-box; margin: 0 }
 body {
   min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; gap: 2rem;
-  padding: var(--edge) var(--edge) 1.5rem; background: #000; color: var(--lit);
+  padding: var(--edge) var(--edge) 1.5rem; background: var(--page); color: var(--ink);
   font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--face) }
-a:hover { color: #FFF }
-:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px }
+a:hover { color: var(--over) }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
 
 header { display: flex; flex-flow: row-reverse wrap; align-items: start; gap: 1.5rem 3rem }
 header div { flex: 1 1 16rem }
@@ -44,16 +46,17 @@ p, dd { text-wrap: pretty }
 main { width: 100%; max-width: 114rem; margin: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 4% }
 .keys { grid-area: 2 / 1 / 3 / 3 }
 section img { display: block; width: 100%; height: auto; margin-bottom: 1rem }
-h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 500; color: var(--face); margin-bottom: .5em }
+h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 500; color: var(--head); margin-bottom: .5em }
 dl { display: grid; grid-template-columns: fit-content(33%) 1fr; align-items: baseline; gap: .35em .9em; max-width: 36rem }
-dt { font-size: .8125em; font-weight: 700; letter-spacing: .08em; color: #FFF0E2 }
+dt { font-size: .8125em; font-weight: 700; letter-spacing: .08em; color: var(--name) }
 dl + p { margin-top: .75em; max-width: 36rem }
 
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; font-size: .9375rem; color: #DFA184 }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; font-size: .9375rem; color: var(--soft) }
 .key {
   font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; padding: .5em .8em; border-radius: .5em;
   color: #FFF0E2; background: linear-gradient(#935B4E, #824A3F); box-shadow: inset 0 1px #C08573, 0 3px 0 #4A241B;
 }
+.key:hover { color: #FFF }
 .key:active { transform: translateY(2px); box-shadow: inset 0 1px #C08573, 0 1px 0 #4A241B }
 
 @media (max-width: 64rem) { main { grid-template-columns: repeat(2, 1fr) } .keys { grid-area: 3 / 1 / 4 / 3 } }
@@ -62,7 +65,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 </style>
 
 <header>
-  <a href="../"><img class="wordmark" src="../img/vellomir.svg" width="1110" height="420" alt="vellomir, by clectric.audio"></a>
+  <a href="../"><img class="wordmark" src="../img/vellomir-transparent.svg" width="1110" height="420" alt="vellomir, by clectric.audio"></a>
   <div>
     <h1>The controls</h1>
     <p>All it needs is PLAY. The rest is for when you want a hand in it.</p>

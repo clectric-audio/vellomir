@@ -48,7 +48,9 @@ def film(host, out):
 
 
 def part(fm1, size, lit):
-    """one part of the FM-1 in the light of a lamp; what is round it is nearly dark, and the picture's edges are black"""
+    """one part of the FM-1 in the light of a lamp. Away from it the picture lets the page through, and all of it at its
+    edges. Round the part there is a little light, and what is black there is not there at all: on black it is nearly dark
+    round the part, on a light page nearly empty"""
     x, y, k = FM1_AT
     w, h = (round(n * k) for n in size)
     middle = x + ((lit[0] + lit[2]) / 2 - SCREEN[0]) * k, y + ((lit[1] + lit[3]) / 2 - SCREEN[1]) * k
@@ -58,9 +60,14 @@ def part(fm1, size, lit):
         im = Image.new("L", (w, h))
         ImageDraw.Draw(im).rounded_rectangle((w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy), corner * k, fill=bright)
         return im.filter(ImageFilter.GaussianBlur(soft * k))
-    lamp = ImageChops.lighter(light(*half, 26, 255, 6.5), light(w / 2 - 26 * k, h / 2 - 26 * k, 40, 30, 13))
+    lamp, little = light(*half, 26, 255, 6.5), light(w / 2 - 26 * k, h / 2 - 26 * k, 40, 30, 13)
     x, y = round(middle[0] - w / 2), round(middle[1] - h / 2)
-    return Image.composite(fm1.crop((x, y, x + w, y + h)), Image.new("RGB", (w, h)), lamp)
+    rgb, out = fm1.crop((x, y, x + w, y + h)).tobytes(), bytearray()
+    for i, (a, b) in enumerate(zip(lamp.tobytes(), little.tobytes())):
+        c = rgb[3 * i:3 * i + 3]
+        full = max(*c, 48) / 255                # on black, c in the light b is the same as c / full in the light b * full
+        out += bytes((*c, a) if a >= b * full else (*(round(v / full) for v in c), round(b * full)))
+    return Image.frombytes("RGBA", (w, h), bytes(out))
 
 
 def pictures():
@@ -71,6 +78,12 @@ def pictures():
             *((f"{name}.webp", part(whole, *p), webp) for name, p in PARTS.items()),
             ("share.jpg", Image.open(IMG / "hero.png").convert("RGB").resize((1200, 600), Image.LANCZOS), dict(quality=88)),
             ("icon.png", Image.open(IMG / "logo.png").convert("RGB").resize((96, 96), Image.LANCZOS), dict(optimize=True))]
+
+
+def afar(im):
+    """a picture on white, from afar: what a lossy file has changed is not seen"""
+    im = im.convert("RGBA")
+    return Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB").reduce(8)
 
 
 def check():
@@ -86,8 +99,8 @@ def check():
         bad.append("docs/controls/index.html: the FM-1 in the pictures has other controls: " + " ".join(sorted(has ^ named)))
     for name, im, _ in pictures():
         if (SITE / name).exists():
-            now = Image.open(SITE / name).convert("RGB")
-            if now.size != im.size or max(b for _, b in ImageChops.difference(now.reduce(8), im.reduce(8)).getextrema()) > 24:
+            now = Image.open(SITE / name)
+            if now.size != im.size or max(m for _, m in ImageChops.difference(afar(now), afar(im)).getextrema()) > 24:
                 bad.append(f"docs/site/{name} is not made from docs/img as it is now: tools/site.py")
     return "\n".join(bad) or None
 
