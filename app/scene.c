@@ -238,10 +238,17 @@ static void sc_send_tiles(uint32_t ty, uint32_t x0, uint32_t x1)
 
 /* a tile in four numbers: its light, and how it lies: up or down, left or right in the upper half and in the lower.
  * What changes in it or moves, by a part of a pixel too, changes them */
+/* (in 32 bits: on the FM-1 a 64-bit product next to a load can spoil it, bsp/docs/CPU.md) */
+static inline uint32_t sc_sum4(eight_t v)            /* the four 16-bit numbers together: v * 0x0001000100010001 >> 48 */
+{
+    const uint32_t lo = (uint32_t)v, hi = (uint32_t)(v >> 32), a = lo + (lo << 16);
+    return (hi + (hi << 16) + (lo >> 16) + a + (a < lo)) >> 16;
+}
 static eight_t sc_sums(const eight_t *v)
 {
-    const eight_t each = 0x00FF00FF00FF00FFull, one = 0x0001000100010001ull;
-    eight_t all = 0, down = 0, side = 0;
+    const eight_t each = 0x00FF00FF00FF00FFull;
+    eight_t all = 0, down = 0;
+    uint32_t side[2], n, m;
     for (uint32_t half = 0; half < 2u; half++) {
         eight_t l = 0, r = 0, odd = 0;   /* two columns each, left and right of the middle; every second column */
         for (uint32_t k = 0; k < 8u; k++, v += SC_ROW8) {
@@ -252,12 +259,19 @@ static eight_t sc_sums(const eight_t *v)
             down += l + r;
         }
         all += l + r;
-        side = side >> 16 | (((r * 0x0001000200030004ull - l * 0x0004000300020001ull) >> 48) + (odd * one >> 49) -
-                             ((l + r) * one >> 50)) << 48;
+        /* the columns weighed, 1 to 4 outwards: the right ones less the left ones, and one less where the lower
+         * columns' weights together are fewer */
+        const uint32_t l0 = (uint32_t)l & 0xFFFFu, l1 = (uint32_t)l >> 16, l2 = (uint32_t)(l >> 32) & 0xFFFFu,
+                       l3 = (uint32_t)(l >> 32) >> 16, r0 = (uint32_t)r & 0xFFFFu, r1 = (uint32_t)r >> 16,
+                       r2 = (uint32_t)(r >> 32) & 0xFFFFu, r3 = (uint32_t)(r >> 32) >> 16;
+        const uint32_t a = 2u * r0 + 3u * r1 + 4u * r2, b = 3u * l0 + 2u * l1 + l2,
+                       c = (3u * r0 + 4u * r1) << 16 | 4u * r0, d = (2u * l0 + l1) << 16 | l0;
+        side[half] = r0 + 2u * r1 + 3u * r2 + 4u * r3 - (4u * l0 + 3u * l1 + 2u * l2 + l3) - (a < b || (a == b && c < d)) +
+                     (sc_sum4(odd) >> 1) - (sc_sum4(l + r) >> 2);
     }
-    all = all * one >> 48;
-    down = (down >> 1 & 0x7FFF7FFF7FFF7FFFull) * one >> 48;
-    return all | ((down - 2u * all - (all >> 2)) & 0xFFFFu) << 16 | side;
+    n = sc_sum4(all);
+    m = sc_sum4(down >> 1 & 0x7FFF7FFF7FFF7FFFull);
+    return (eight_t)(side[1] << 16 | (side[0] & 0xFFFFu)) << 32 | (n | ((m - 2u * n - (n >> 2)) & 0xFFFFu) << 16);
 }
 /* the haze over a tile, all of it together; h: its own point, in the middle */
 static float sc_hazy(const float *h)
@@ -1308,7 +1322,7 @@ static void sc_logo_facets(uint32_t part0, uint32_t part1, int fresh, float t)
                         x[k] = c;
                     }
                 for (i = 0; i + 1u < m; i += 2u) {
-                    memset(sc_out.at[r] + x[i], (int)light, (size_t)(x[i + 1u] - x[i]));
+                    memset(sc_out.at[r] + x[i], (int)light, (uint32_t)(x[i + 1u] - x[i]));
                     from = x[i] < from ? x[i] : from, to = x[i + 1u] > to ? x[i + 1u] : to;
                 }
             }

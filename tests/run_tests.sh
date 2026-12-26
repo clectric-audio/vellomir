@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 clectric.audio
 # Builds vellomir's host simulator, browser emulator and .rfm1 (the file RemoteFM1 runs) and tests them
-# (docs/DESIGN.md says what for). The last two need Emscripten (emcc) and node: without them they are skipped, and the
-# last line says so. A few minutes on four cores.
+# (docs/DESIGN.md says what for). The last two need Emscripten (emcc) and node. The package for an FM-1 needs JieLi's
+# compiler (README.md). What is not there is skipped, and the last line says so. A few minutes on four cores.
 set -e
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
@@ -30,6 +30,12 @@ part() {                                            # one of the app's parts on 
     mkdir -p "$OUT/$1"
     "$OUT/$1_test" "$OUT/$1"
 }
+installs() {                                        # an FM-1 takes the package: its own update code, on a computer
+    for t in "ota $1 $BASE/web/m-bootloader/fm1-uboot-2.4.fwsc" "ldr $1 $1"; do
+        set -- $t
+        cc -w -DLDR_SLOT_SWITCH=1 -o "$OUT/$1_test" "$BASE/tests/$1_test.c" && "$OUT/$1_test" "$2" "$3" || return 1
+    done
+}
 
 run licences licences
 run made-files "$PY" tools/settings_doc.py --check
@@ -46,8 +52,8 @@ run keys part keys &
 run music part music &
 run controls "$HOST" app/tests/controls.txt $OUT/controls &
 run settings-file "$PY" app/tests/companion_test.py "$HOST" $OUT/settings &
+skipped=
 if command -v emcc >/dev/null && command -v node >/dev/null; then
-    skipped=
     (
         run emulator-build "$PY" $BASE/tools/build.py app --web
         run emulator node $BASE/tests/emu_test.mjs app/build/emu
@@ -60,6 +66,12 @@ else
     skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"
 fi
 wait
+if [ -n "$JIELI_TOOLCHAIN" ] || [ -d $BASE/.toolchain/jieli ]; then
+    run fm1-build "$PY" $BASE/tools/build.py app --no-ble
+    run fm1-install installs app/build/vellomir-usb.fwsc
+else
+    skipped="$skipped (the package for an FM-1 SKIPPED: no JieLi compiler)"
+fi
 run screen "$PY" tests/scene_test.py "$HOST" $OUT/screen
 run calm "$PY" tests/calm_test.py "$HOST" $OUT/listen $OUT/calm
 if [ -f $OUT/failed ]; then echo "FAILED$skipped"; exit 1; fi

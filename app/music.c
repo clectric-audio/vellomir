@@ -177,7 +177,7 @@ typedef struct {                         /* a note of the player's that comes ro
     uint32_t last;                       /* the step it sounded at (not saved) */
 } mu_kept_t;
 
-#define MU_FENCE() __asm__ volatile("" : : : "memory")        /* the compiler moves nothing across this */
+#define MU_FENCE() __asm__ volatile("" ::: "memory")        /* the compiler moves nothing across this */
 /* the main loop's wishes: it writes, mus_block reads */
 static struct {
     volatile uint32_t play;              /* 2 more is a new one; the lowest bit: to play, or to stop */

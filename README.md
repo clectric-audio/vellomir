@@ -81,6 +81,14 @@ these two out, and say so.
 On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on the page of
 [remotefm1.com](https://remotefm1.com).
 
+The package for an FM-1 itself is built on Linux (x86-64), with JieLi's compiler and three files of its SDK. The first
+line gets them, about 170 MB. Once they are there, the tests build the package too:
+
+    fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+    python3 fm1-base/tools/build.py app --no-ble    # app/build/vellomir-usb.fwsc
+
+`--no-ble` leaves Bluetooth out, for now: [LICENSING.md](LICENSING.md) says why.
+
 ## What is where
 
 | Path | What |

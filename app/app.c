@@ -979,3 +979,5 @@ int app_expect(const char *what, int *got)
     return 1;
 }
 #endif
+
+#undef FS                                /* (device/main_fm1.c, next in the unity build, has one of its own) */

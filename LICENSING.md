@@ -16,8 +16,8 @@ the logo, as marks (MPL-2.0, section 2.3): a changed version needs a name and a 
 | --- | --- | --- |
 | [fm1-base](https://github.com/charlesvestal/fm1-base) (`fm1-base/`), Copyright (C) 2026 the fm1-base contributors | MPL-2.0 | `fm1-base/LICENSING.md`, `NOTICE`, `CREDITS.md` |
 | [Emscripten](https://emscripten.org)'s run-time library, with [musl](https://musl.libc.org): in the `.rfm1` and the browser emulator | MIT; a few functions are in the public domain or LLVM's, Apache-2.0 with its exception, and ask for no notice | in Emscripten: `LICENSE`, `system/lib/libc/musl/COPYRIGHT` |
-| [felucca-bsp](https://github.com/hugelton/felucca-bsp) (`fm1-base/bsp/`), Copyright (C) 2026 Leo Kuroshita, Hügelton Instruments, and others: only in a build for the FM-1, not made yet | MPL-2.0 | `fm1-base/bsp/LICENSE`, `NOTICE` |
-| JieLi's Bluetooth libraries and SDK parts, Copyright (c) Zhuhai Jieli Technology Co., Ltd.: only in a build for the FM-1 too | Apache-2.0, as the SDK says | `fm1-base/LICENSES/Apache-2.0.txt` |
+| [felucca-bsp](https://github.com/hugelton/felucca-bsp) (`fm1-base/bsp/`), Copyright (C) 2026 Leo Kuroshita, Hügelton Instruments, and others: only in a package for the FM-1 | MPL-2.0 | `fm1-base/bsp/LICENSE`, `NOTICE` |
+| Three files of JieLi's [AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`), Copyright (c) Zhuhai Jieli Technology Co., Ltd.: only in a package for the FM-1 too | Apache-2.0 | `fm1-base/LICENSES/Apache-2.0.txt` |
 
 The `.rfm1` has the text of every licence it needs in it, with this page and the credits.
 
@@ -36,6 +36,10 @@ The fm1-base checkout holds two optional parts that must stay off in `app/fm1.to
 
 - `link = true`: Ableton Link, GPL-3.0-only.
 - `ble_stack = "own"`: its radio data was recorded from firmware published in fm1_open.
+
+A package for the FM-1 is built without Bluetooth (`--no-ble`), so JieLi's Bluetooth libraries stay out as well. The
+SDK says Apache-2.0 for them too, but one of them, `btstack.a`, looks like BlueKitchen's BTstack, whose own licence
+allows no commercial use. Bluetooth can go in once that is clear.
 
 The emulator's optional voice (fm1-reader's eSpeak NG, GPL-3.0-or-later) is not used either. A separate checkout of
 fm1-reader would be needed for it.
