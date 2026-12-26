@@ -594,7 +594,7 @@ static void sc_follow(void)
     }
     for (k = 0; k < NKEYS; k++)
         if ((keys & ~sc.held) >> k & 1u)
-            sc_guest(k, (float)touch_vel(k) / 127.0f, 0.0f, 1);
+            sc_guest(k, (float)key_vel(k) / 127.0f, 0.0f, 1);
     sc.held = keys;
     if (mus_view.kept_hits != sc.kept) {
         sc.kept = mus_view.kept_hits;

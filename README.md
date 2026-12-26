@@ -40,7 +40,7 @@ Press PLAY. Then turn things, and leave them.
 | ARP | PULSE | Held keys repeat in time. Held, KNOB1 is the swing |
 | OCT-, OCT+ | OCT-, OCT+ | The keys, an octave down or up |
 | SAVE | SAVE | This is the place's home now. It is lit while you are away from home |
-| HOME | HOME | Back home, in one press. Held for a second and a half: as the place first came. Held while you press a key: that note is the root of the music. Held, KNOB1 is the level of the keys. Held with REC, on an FM-1: look for Bluetooth MIDI devices; ALGORITHM picks one, the two again connect it |
+| HOME | HOME | Back home, in one press. Held for a second and a half: as the place first came. Held while you press a key: that note is the root of the music. Held, KNOB1 is the level of the keys |
 
 "Held" means that you keep the button down; KNOB2, KNOB3 and KNOB4 then do the same as KNOB1. With a mouse, a right
 click keeps it down until you click it again (on the emulator's page and in RemoteFM1's plugin).
@@ -82,7 +82,7 @@ On the emulator's page, press "Switch on" first. To play the `.rfm1`, drop it on
 [remotefm1.com](https://remotefm1.com).
 
 The package for an FM-1 itself is built on Linux (x86-64), with JieLi's compiler and three files of its SDK. The first
-line gets them, about 170 MB. Once they are there, the tests build the package too:
+line gets them: about 30 MB to download, 170 MB on the disk. Once they are there, the tests build the package too:
 
     fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
     python3 fm1-base/tools/build.py app --no-ble    # app/build/vellomir-usb.fwsc

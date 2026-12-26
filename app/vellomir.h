@@ -5,6 +5,7 @@
  *   beat.c      the drums and the air: beat_*, air_*           audio interrupt, called by sound.c
  *   sound.c     the instruments, the effects, the mix: snd_*   audio interrupt; snd_work, snd_init in the main loop
  *   music.c     the clock and the composer: mus_*              audio interrupt; the calls marked "main loop" too
+ *   keys.c      how hard a key has been struck: key_vel        main loop
  *   scene.c     the screen: scn_*                              main loop
  *   app.c       keys, knobs, buttons, lights, MIDI in, saving, a screen reader
  * The audio interrupt may cut into the main loop anywhere, never the other way round: what both use is one aligned

@@ -1,9 +1,9 @@
 # Licensing
 
 vellomir is Copyright (C) 2026 clectric.audio, under MPL-2.0 ([LICENSE](LICENSE)). `app/app.c`, `app/app.h` and
-`app/fm1.toml` started as fm1-base's template, and `app/tests/remote_test.mjs` follows one of its tests: Copyright (C)
-2026 Charles Vestal, MPL-2.0. A few lines of `app/tests/companion_test.py` follow another: Copyright (C) 2026 Henri
-David, MPL-2.0. The code files keep these notices.
+`app/fm1.toml` started as fm1-base's template, and `app/tests/remote_test.mjs` and `tests/keys_test.c` follow two of
+its tests: Copyright (C) 2026 Charles Vestal, MPL-2.0. A few lines of `app/tests/companion_test.py` follow another:
+Copyright (C) 2026 Henri David, MPL-2.0. The code files keep these notices.
 
 Nothing in the firmware may be under a licence stricter than MPL-2.0. MIT, BSD and Apache-2.0 are fine. GPL code is not.
 
@@ -19,7 +19,9 @@ the logo, as marks (MPL-2.0, section 2.3): a changed version needs a name and a 
 | [felucca-bsp](https://github.com/hugelton/felucca-bsp) (`fm1-base/bsp/`), Copyright (C) 2026 Leo Kuroshita, Hügelton Instruments, and others: only in a package for the FM-1 | MPL-2.0 | `fm1-base/bsp/LICENSE`, `NOTICE` |
 | Three files of JieLi's [AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`), Copyright (c) Zhuhai Jieli Technology Co., Ltd.: only in a package for the FM-1 too | Apache-2.0 | `fm1-base/LICENSES/Apache-2.0.txt` |
 
-The `.rfm1` has the text of every licence it needs in it, with this page and the credits.
+The `.rfm1` has the text of every licence it needs in it, with this page and the credits. A package for the FM-1 has
+none of them in it: whoever passes one on adds `LICENSE`, this page, the credits, `fm1-base/LICENSES/Apache-2.0.txt`,
+`fm1-base/bsp/NOTICE` and a link to the source.
 
 Some of fm1-base and felucca-bsp was first published under the GPL, in Felucca and in other firmwares for the FM-1.
 The two projects have it under MPL-2.0 from its authors, and that is how it is used here: `fm1-base/LICENSING.md` and

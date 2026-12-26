@@ -3,7 +3,7 @@
 # Copyright (C) 2026 clectric.audio
 # Builds vellomir's host simulator, browser emulator and .rfm1 (the file RemoteFM1 runs) and tests them
 # (docs/DESIGN.md says what for). The last two need Emscripten (emcc) and node. The package for an FM-1 needs JieLi's
-# compiler (README.md). What is not there is skipped, and the last line says so. A few minutes on four cores.
+# compiler and SDK (README.md). What is not there is skipped, and the last line says so. A few minutes on four cores.
 set -e
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
@@ -31,7 +31,9 @@ part() {                                            # one of the app's parts on 
     "$OUT/$1_test" "$OUT/$1"
 }
 installs() {                                        # an FM-1 takes the package: its own update code, on a computer
-    for t in "ota $1 $BASE/web/m-bootloader/fm1-uboot-2.4.fwsc" "ldr $1 $1"; do
+    head -c 60000 app/build/vellomir.bin > $OUT/old.bin         # (over another app, or nothing has to be written)
+    "$PY" $BASE/tools/fm1pkg_make.py $OUT/old.bin app/build/loader/ota.bin $OUT/old.fwsc || return 1
+    for t in "ota $1 $BASE/web/m-bootloader/fm1-uboot-2.4.fwsc" "ldr $OUT/old.fwsc $1"; do
         set -- $t
         cc -w -DLDR_SLOT_SWITCH=1 -o "$OUT/$1_test" "$BASE/tests/$1_test.c" && "$OUT/$1_test" "$2" "$3" || return 1
     done

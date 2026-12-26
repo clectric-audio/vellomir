@@ -32,9 +32,9 @@ display, its pads' parameters) need more in fm1-base's `.rfm1` first.
    from that commit. So all of it is on the branch `main` by then. The repository is public, and so is the site
    (`docs/`): the card links to it, and a screen reader gets its words from there (`docs/words`, `app/words.tsv`).
 2. On GitHub: Actions, "release", "Run workflow", with the new version, like 1.0.0. It builds the file from the newest
-   commit and runs every test, then leaves a draft of the release with the file in it. The file is there twice: with the
-   version in its name, and as `vellomir.rfm1`, which the site's Download button asks for. Only the project's own people
-   see a draft. When a step fails, publish nothing: put it right and run it again.
+   commit and runs every test of it, then leaves a draft of the release with the file in it. The file is there twice:
+   with the version in its name, and as `vellomir.rfm1`, which the site's Download button asks for. Only the project's
+   own people see a draft. When a step fails, publish nothing: put it right and run it again.
 3. Try that file as a stranger would. Download it from the draft and drop it on [remotefm1.com](https://remotefm1.com).
    PLAY, the knobs, the keys, a layer's button held; then load the page again: the settings are still there. The same on
    a phone.

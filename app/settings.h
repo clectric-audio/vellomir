@@ -57,7 +57,7 @@ static const setting_t SET[NSET] = {
     [S_SNAP] = {0, 1, 1, 118, 0, "SNAP"},                   /* the panel's keys play the nearest note that fits */
     [S_MIDI_NOTES] = {0, 1, 1, 25, 0, "MIDI NOTES"},        /* what plays goes out as MIDI notes */
     [S_MIDI_CLOCK] = {0, 1, 0, 26, 0, "MIDI CLOCK"},        /* its own clock goes out, and it follows no other */
-    [S_BLE] = {0, 1, 1, 0, 0, "BLUETOOTH"},                 /* Bluetooth MIDI, on an FM-1 */
+    [S_BLE] = {0, 1, 1, 0, 0, "BLUETOOTH"},                 /* Bluetooth MIDI, on an FM-1, once it is built in */
 };
 
 /* what each environment starts from, where it is not the table's (S_ENV, 0, ends a row) */

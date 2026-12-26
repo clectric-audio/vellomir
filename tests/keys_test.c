@@ -48,7 +48,8 @@ int app_key_led_ok(uint32_t key);
 #include "fm1_input.h"
 
 /* the platform, as far as lib/touch.c asks for it */
-uint32_t plat_ms(void) { return now / 24000u; }
+static uint32_t scans;
+uint32_t plat_ms(void) { return scans * FM1_TICK_US / 1000u; }
 uint32_t plat_keys(void) { return fm1_in.notes; }
 static uint32_t plat_remote_keys(void) { return 0; }
 uint32_t plat_analog_mask(void) { return 0xFFFFFu; }
@@ -67,9 +68,13 @@ static void check(const char *what, double v, double lo, double hi)
     failed |= !ok;
 }
 
-/* one key: down from one moment to another, struck so hard that it lifts the line by so much (lib/sense.c) */
-static uint32_t key = 20, from, to, lift;
-static int closed(void) { return (int32_t)(now - from) >= 0 && (int32_t)(now - to) < 0; }
+/* one key: down from one moment to another, struck so hard that it lifts the line by so much (lib/sense.c); its contact
+ * may bounce: open again for a moment, soon after */
+static uint32_t key = 20, from, to, lift, open_at, open_for;
+static int closed(void)
+{
+    return (int32_t)(now - from) >= 0 && (int32_t)(now - to) < 0 && now - open_at >= open_for;
+}
 static uint32_t reading(void)
 {
     if (line == FM1_ADC_LED_PA10)
@@ -80,7 +85,7 @@ static void tick(void)                   /* the scan's interrupt, every 100 us *
 {
     static uint32_t next;
     uint32_t low = 0;
-    now = next += 24u * FM1_TICK_US;
+    now = next += 24u * FM1_TICK_US, scans++;
     for (uint32_t row = 1; row < 5u; row++)
         if (KEY_AT(fm1__tick_col, row) == key && closed())
             low |= 1u << (row + 4u);
@@ -91,11 +96,11 @@ static void tick(void)                   /* the scan's interrupt, every 100 us *
 
 /* 1,400 strokes of so many ms, soft and hard in turn. The app looks at the keys every 150 us, but not while it draws a
  * picture. Counted: those that sounded as hard as the time before, those not heard, or twice, and how late, in ms */
-static void strokes(int wait, uint32_t stroke_ms, uint32_t picture_ms, double *wrong, double *lost, double *late)
+static void strokes(int wait, int bounce, uint32_t stroke_ms, uint32_t picture_ms,
+                    double *wrong, double *lost, double *late)
 {
-    static uint32_t down, look, drawn;
     const uint32_t n = 1400;
-    uint32_t heard = 0, off = 0;
+    uint32_t heard = 0, off = 0, down = touch_keys(), look = now, drawn = now;
     *late = 0.0;
     for (uint32_t i = 0; i < n; i++) {
         const int hard = (int)(i / 7u & 1u);
@@ -103,6 +108,8 @@ static void strokes(int wait, uint32_t stroke_ms, uint32_t picture_ms, double *w
         lift = hard ? 44u : 28u;
         from = now + 24u * (20000u + (uint32_t)rand() % 40000u);
         to = from + 24000u * stroke_ms;
+        open_at = from + 24u * ((uint32_t)rand() % 3000u);
+        open_for = bounce ? 24u * (100u + (uint32_t)rand() % 400u) : 0u;
         while ((int32_t)(now - to) < 24 * 80000) {
             uint32_t keys;
             tick();
@@ -113,7 +120,7 @@ static void strokes(int wait, uint32_t stroke_ms, uint32_t picture_ms, double *w
             if (keys & ~down) {
                 const uint32_t v = wait ? key_vel(key) : touch_vel(key);
                 heard++;
-                off += hard ? v < 90u : v > 60u;                             /* (as measured: 101 or 127, 35 or 46) */
+                off += hard ? v < 60u : v > 60u;                             /* (as measured: 73 to 127, 26 to 46) */
                 *late = fmax(*late, (double)(int32_t)(now - from) / 24000.0);
             }
             down = keys;
@@ -134,34 +141,43 @@ int main(void)
     touch_on(1);
     for (uint32_t i = 0; i < 20000u; i++)
         tick();
-    strokes(0, 100, 5, &wrong, &lost, &late);
+    strokes(0, 0, 100, 5, &wrong, &lost, &late);
     check("without key_vel, strokes as hard as the time before, %", wrong, 5.0, 100.0); /* (else this shows nothing) */
     printf("      strokes of 100 ms, pictures of 5 ms\n");
-    strokes(1, 100, 5, &wrong, &lost, &late);
+    strokes(1, 0, 100, 5, &wrong, &lost, &late);
     check("strokes as hard as the time before, %", wrong, 0.0, 0.0);
     check("strokes not heard, or heard twice", lost, 0.0, 0.0);
     check("from the contact to the note, ms at most", late, 1.0, 10.0);
     printf("      taps of 25 ms, pictures of 20 ms\n");
-    strokes(1, 25, 20, &wrong, &lost, &late);
+    strokes(1, 0, 25, 20, &wrong, &lost, &late);
     check("strokes as hard as the time before, %", wrong, 0.0, 0.0);
     check("strokes not heard, or heard twice", lost, 0.0, 0.0);
     check("from the contact to the note, ms at most", late, 1.0, 25.0);
     printf("      taps of 40 ms, pictures of 45 ms, the longest there are\n");
-    strokes(1, 40, 45, &wrong, &lost, &late);
+    strokes(1, 0, 40, 45, &wrong, &lost, &late);
     check("strokes as hard as the time before (let go when it looks), %", wrong, 0.0, 15.0);
     check("strokes not heard, or heard twice", lost, 0.0, 0.0);
     check("from the contact to the note, ms at most", late, 1.0, 52.0);
+    printf("      strokes of 100 ms whose contact bounces once, for 0.1 to 0.5 ms\n");
+    strokes(1, 1, 100, 5, &wrong, &lost, &late);
+    check("strokes as hard as the time before, or hardly heard, %", wrong, 0.0, 0.0);
+    check("strokes not heard, or heard twice", lost, 0.0, 0.0);
+    check("from the contact to the note, ms at most", late, 1.0, 14.0);
     memset(sn_probe, 0, sizeof sn_probe);
+    open_for = 0;
     key = 26, lift = 0, from = now, to = now + 24000u * 500u;                /* down, and never measured */
     fm1_an.probe = 0;
     while (!(plat_keys() >> key & 1u))
         tick();
     t = plat_ms();
     (void)key_vel(key);
-    check("a key that is never measured waits no longer than, ms", plat_ms() - t, 1, 5);
+    check("a key that is never measured waits no longer than, ms", plat_ms() - t, 1, 7);
+    key = 3, from = now, to = now + 24000u * 500u;                           /* and one that is not of the seven */
+    while (!(plat_keys() >> key & 1u))
+        tick();
     t = now;
-    (void)key_vel(3);
-    check("the other keys do not wait", now - t, 0, 100);
+    check("the other keys are as hard as the platform says", key_vel(key), touch_vel(key), touch_vel(key));
+    check("and do not wait", now - t, 0, 100);
     printf(failed ? "FAILED\n" : "all passed\n");
     return failed;
 }

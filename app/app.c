@@ -12,8 +12,8 @@
 #include "beat.c"
 #include "sound.c"
 #include "music.c"
-#include "scene.c"
 #include "keys.c"
+#include "scene.c"
 _Static_assert(APP_BLOCK <= 2u * HN, "sound.c makes 2 * HN frames at most in one go");
 
 /* --------------------------------------------------------------- settings --- */
