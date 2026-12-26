@@ -2,7 +2,8 @@
 
 vellomir is made by clectric.audio.
 
-It is inspired by **Brian Eno** and **David Bowie**, with thanks. Neither has had any part in it or has approved it.
+It is inspired by **David Bowie**, **Brian Eno**, and **the Bristol Sound**. None of them has had any part in it or has
+approved it.
 
 It is built on [fm1-base](https://github.com/charlesvestal/fm1-base) by **Charles Vestal** and others, and on
 [felucca-bsp](https://github.com/hugelton/felucca-bsp) by **Leo Kuroshita** (Hügelton Instruments) and others. Their own

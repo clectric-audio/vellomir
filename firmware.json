@@ -15,5 +15,5 @@
     "flash": ["856014", "B36014"],
     "features": ["bluetooth-midi", "bluetooth-midi-devices", "usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader", "companion"]
   },
-  "credits": "Inspired by Brian Eno and David Bowie. Built on fm1-base and felucca-bsp."
+  "credits": "Inspired by David Bowie, Brian Eno, and the Bristol Sound. Built on fm1-base and felucca-bsp."
 }
