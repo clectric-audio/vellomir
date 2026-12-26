@@ -33,23 +33,27 @@ are there a second time without the version in their names, for the site's two d
 `LICENSES.txt`, which has to go with the `.fwsc` ([LICENSING.md](../LICENSING.md)), and `firmware.json`, which tells the
 services that list firmwares what the `.fwsc` is and has (fm1-base, `docs/FIRMWARE-JSON.md`).
 
-1. Put everything right first. The files name their commit as their source, and RemoteFM1 reads the card's words and
-   picture from that commit. So all of it is on the branch `main` by then. The repository is public, and so is the site
-   (`docs/`): the card links to it, and a screen reader gets its words from there (`docs/words`, `app/words.tsv`).
-
-   Only a site that asks for a file which no release has yet goes to `main` last, or its button leads nowhere until the
-   release is public. Its pull request stays open meanwhile: pick its branch under "Run workflow", do all the steps,
-   and then merge it, with a merge commit, so that the files' commit is on `main` too. 1.1.0 is such a release: it is
-   the first with a file for an FM-1.
-2. On GitHub: Actions, "release", "Run workflow", with the new version, like 1.1.0. It builds the files from the newest
-   commit and runs every test of them, then leaves a draft of the release with the files in it. Only the project's own
-   people see a draft. When a step fails, publish nothing: put it right and run it again.
+1. Put everything right first, on a branch with a pull request into `main` that stays open for now. The files name their
+   commit as their source, and RemoteFM1 reads the card's words and picture from that commit, so all of it is on the
+   branch by then. The repository is public, and so is the site (`docs/`): the card links to it, and a screen reader
+   gets its words from there (`docs/words`, `app/words.tsv`).
+2. On GitHub: Actions, "release", "Run workflow", with that branch and the new version, like 1.1.0. It builds the files
+   from the branch's newest commit and runs every test of them, then leaves a draft of the release with the files in it.
+   Only the project's own people see a draft. When a step fails, publish nothing: put it right and run it again. What
+   goes on the branch after that is not in the draft: when it would change the files, run it again too.
 3. Try the files as a stranger would. Download the `.rfm1` from the draft and drop it on
    [remotefm1.com](https://remotefm1.com). PLAY, the knobs, the keys, a layer's button held; then load the page again:
    the settings are still there. The same on a phone. Then the `.fwsc`, on an FM-1, with
    [RemoteFM1's installer](https://remotefm1.com/installer/).
-4. Publish the draft, not as a pre-release, but as the latest release: that is the one that the download buttons get.
-   This makes the tag, `v1.1.0`, on the commit that the files name.
+4. Publish the draft: under Releases, open it to edit, and press "Publish release". Not as a pre-release, but as the
+   latest release: that is the one that the site's download buttons get. This makes the tag, `v1.1.0`, on the commit
+   that the files name.
+5. Then merge the pull request, with a merge commit, so that the files' commit is on `main` too. The site goes live with
+   it. Never the other way round: its buttons would ask for files that nobody can get yet. Then look at the site, and
+   download both files from it.
+
+Claude does this, all but the fourth step: the owner publishes ([CLAUDE.md](../CLAUDE.md)). And only the owner can try
+it on a real FM-1.
 
 A file that is public is never changed. RemoteFM1 does not take another file with the same version, so what is wrong in
 1.1.0 is put right in 1.1.1.
