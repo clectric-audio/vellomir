@@ -3,7 +3,7 @@
  * Copyright (C) 2026 clectric.audio */
 /* app/keys.c with the FM-1's own scan of the panel (fm1_input.h) and the platform's reading of it (lib/touch.c), which
  * the simulators do without: the top seven keys, struck softly and hard in turn at any moment of the scan. Each stroke
- * has to sound once, soon, and as hard as it was. tests/run_tests.sh builds it.
+ * has to be heard once, soon, and as hard as it was. tests/run_tests.sh builds it.
  *
  * Each line: ok or FAIL, what was measured, what it was, what it may be. It ends with 1 if anything failed. */
 #include <math.h>
@@ -55,6 +55,8 @@ uint32_t plat_analog_mask(void) { return 0xFFFFFu; }
 void plat_sense(int on) { fm1_an.drive = fm1_an.probe = 1, fm1_an.con = on ? 0x200Fu : 0u; }
 #include "touch.h"
 #include "touch.c"
+static void tick(void);
+#define MU_FENCE() tick()                /* (music.c has its own: here the interrupts come while the app waits) */
 #include "keys.c"
 
 static int failed;
@@ -87,8 +89,9 @@ static void tick(void)                   /* the scan's interrupt, every 100 us *
     fm1_input_tick();
 }
 
-/* 1,400 strokes, soft and hard. The app looks at the keys every 150 us, and not at all while it draws a picture */
-static void strokes(uint32_t picture_ms, int wait, double *wrong, double *lost, double *late)
+/* 1,400 strokes of so many ms, soft and hard in turn. The app looks at the keys every 150 us, but not while it draws a
+ * picture. Counted: those that sounded as hard as the time before, those not heard, or twice, and how late, in ms */
+static void strokes(int wait, uint32_t stroke_ms, uint32_t picture_ms, double *wrong, double *lost, double *late)
 {
     static uint32_t down, look, drawn;
     const uint32_t n = 1400;
@@ -99,24 +102,24 @@ static void strokes(uint32_t picture_ms, int wait, double *wrong, double *lost, 
         key = 20u + i % 7u;
         lift = hard ? 44u : 28u;
         from = now + 24u * (20000u + (uint32_t)rand() % 40000u);
-        to = from + 24u * 100000u;
-        while ((int32_t)(now - to) < 24 * 40000) {
+        to = from + 24000u * stroke_ms;
+        while ((int32_t)(now - to) < 24 * 80000) {
+            uint32_t keys;
             tick();
-            for (; (int32_t)(now - look) >= 0; look += 24u * 150u) {
-                uint32_t keys;
-                touch_poll();
-                keys = touch_keys();
-                keys = wait ? keys_down(keys, down) : keys;
-                if (keys & ~down) {
-                    const int v = touch_vel(key);
-                    heard++;
-                    off += hard ? v < 90 : v > 60;       /* (as it is measured: 101 or 127, 35 or 46) */
-                    *late = fmax(*late, (double)(int32_t)(now - from) / 24000.0);
-                }
-                down = keys;
-                if (look - drawn >= 24u * 32000u)
-                    drawn = look, look += 24000u * picture_ms;
+            if ((int32_t)(now - look) < 0)
+                continue;
+            touch_poll();
+            keys = touch_keys();
+            if (keys & ~down) {
+                const uint32_t v = wait ? key_vel(key) : touch_vel(key);
+                heard++;
+                off += hard ? v < 90u : v > 60u;                             /* (as measured: 101 or 127, 35 or 46) */
+                *late = fmax(*late, (double)(int32_t)(now - from) / 24000.0);
             }
+            down = keys;
+            look = now + 24u * 150u;
+            if (now - drawn >= 24u * 32000u)
+                drawn = now, look += 24000u * picture_ms;
         }
     }
     *wrong = 100.0 * off / heard, *lost = (double)n - heard;
@@ -131,25 +134,34 @@ int main(void)
     touch_on(1);
     for (uint32_t i = 0; i < 20000u; i++)
         tick();
-    strokes(5, 0, &wrong, &lost, &late);
-    check("without app/keys.c, strokes as hard as the one before, %", wrong, 5.0, 100.0); /* (else this test is no use) */
-    for (uint32_t ms = 5; ms <= 45; ms += 40) {
-        printf("      a picture takes %u ms\n", (unsigned)ms);
-        strokes(ms, 1, &wrong, &lost, &late);
-        check("strokes as hard as the one before, %", wrong, 0.0, 0.0);
-        check("strokes not heard, or twice", lost, 0.0, 0.0);
-        check("from the contact to the note, ms at most", late, 1.0, ms + 7.0);
-    }
-    key = 26, from = now, to = now + 24u * 100000u, lift = 0;                /* (between two readings) */
+    strokes(0, 100, 5, &wrong, &lost, &late);
+    check("without key_vel, strokes as hard as the time before, %", wrong, 5.0, 100.0); /* (else this shows nothing) */
+    printf("      strokes of 100 ms, pictures of 5 ms\n");
+    strokes(1, 100, 5, &wrong, &lost, &late);
+    check("strokes as hard as the time before, %", wrong, 0.0, 0.0);
+    check("strokes not heard, or heard twice", lost, 0.0, 0.0);
+    check("from the contact to the note, ms at most", late, 1.0, 10.0);
+    printf("      taps of 25 ms, pictures of 20 ms\n");
+    strokes(1, 25, 20, &wrong, &lost, &late);
+    check("strokes as hard as the time before, %", wrong, 0.0, 0.0);
+    check("strokes not heard, or heard twice", lost, 0.0, 0.0);
+    check("from the contact to the note, ms at most", late, 1.0, 25.0);
+    printf("      taps of 40 ms, pictures of 45 ms, the longest there are\n");
+    strokes(1, 40, 45, &wrong, &lost, &late);
+    check("strokes as hard as the time before (let go when it looks), %", wrong, 0.0, 15.0);
+    check("strokes not heard, or heard twice", lost, 0.0, 0.0);
+    check("from the contact to the note, ms at most", late, 1.0, 52.0);
     memset(sn_probe, 0, sizeof sn_probe);
-    check("a key without a reading waits", keys_down(1u << 26, 0), 0, 0);
-    check("let go meanwhile, it sounds all the same", keys_down(0, 0) == 1u << 26, 1, 1);
-    check("and it is let go with the next look", keys_down(0, 1u << 26), 0, 0);
-    (void)keys_down(1u << 26, 0);
-    for (t = plat_ms(); !keys_down(1u << 26, 0) && plat_ms() - t < 50u;)
-        now += 24000u;
-    check("one that is never measured waits no longer than, ms", plat_ms() - t, 1, 5);
-    check("the other keys never wait", keys_down(0xFFFFFu, 0) == 0xFFFFFu, 1, 1);
+    key = 26, lift = 0, from = now, to = now + 24000u * 500u;                /* down, and never measured */
+    fm1_an.probe = 0;
+    while (!(plat_keys() >> key & 1u))
+        tick();
+    t = plat_ms();
+    (void)key_vel(key);
+    check("a key that is never measured waits no longer than, ms", plat_ms() - t, 1, 5);
+    t = now;
+    (void)key_vel(3);
+    check("the other keys do not wait", now - t, 0, 100);
     printf(failed ? "FAILED\n" : "all passed\n");
     return failed;
 }

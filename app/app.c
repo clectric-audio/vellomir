@@ -404,7 +404,7 @@ static void key_up(uint32_t k)
 static void key_down(uint32_t k)
 {
     int32_t note = 53 + (int32_t)k + 12 * set_get(S_OCTAVE);      /* key 0 is F3 (MIDI 53) */
-    uint32_t v = touch_vel(k);
+    uint32_t v = key_vel(k);
     touched();
     if (ui.btn >> B_HOME & 1u) {             /* HOME held: the root */
         ui.used |= 1u << B_HOME;
@@ -580,7 +580,7 @@ static void input(void)
         }
     button_held();
     touch_poll();                            /* the sensed keys' presses, velocities and pressure */
-    keys = keys_down(touch_keys(), ui.keys);
+    keys = touch_keys();
     for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(ui.keys & bit)) {

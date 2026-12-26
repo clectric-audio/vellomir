@@ -1232,6 +1232,10 @@ static float sc_size(void)               /* HOME: all goes to one dot in the mid
         return 1.0f;
     return fm_maxf(0.03f, t < 0.3f ? 1.0f - sc_ease(t / 0.3f) : sc_ease((t - 0.36f) / 0.64f));
 }
+static int sc_logo_on(uint32_t ms)       /* the logo is still up. (Signed: sc.logo can be 1 ahead of ms) */
+{
+    return sc.logo && (int32_t)(ms - sc.logo) < (int32_t)SC_LOGO_MS;
+}
 static void scn_show(uint32_t what, float value)
 {
     const uint32_t ms = plat_ms();
@@ -1239,7 +1243,7 @@ static void scn_show(uint32_t what, float value)
     const int two = what < NSET && SET[what].hi - SET[what].lo == 1;         /* a switch: a layer (shown when its button
                                                                               * goes down too, as it is), or another */
     const int anew = !again || (what >= NSET && what < SHOW_VOLUME) || (two && what > S_AIR && value != sc_use.v);
-    if (sc.logo && ms - sc.logo < SC_LOGO_MS)                /* the logo makes room at once */
+    if (sc_logo_on(ms))                  /* the logo makes room at once */
         sc.logo = (ms - SC_LOGO_MS) | 1u;
     if (what == SHOW_NEW)                                    /* (again, before it is over: it goes on from there) */
         sc.burst = 1.0f - 0.2f * sc_when(sc.apart);
@@ -1387,7 +1391,7 @@ static void sc_picture(uint32_t ms)
     sc.dt = fm_minf((float)(ms - sc.ms) / 1000.0f, 0.25f);
     sc.ms = ms;
     sc.n++;
-    if (sc.logo && (int32_t)(ms - sc.logo) < (int32_t)SC_LOGO_MS) {       /* (signed: sc.logo can be 1 ahead of ms) */
+    if (sc_logo_on(ms)) {
         t = fm_maxf((float)(int32_t)(ms - sc.logo), 0.0f) / 1000.0f;
         sc_logo_knobs(3, t);             /* (the fourth shows no pointer: nothing of it moves) */
         sc_logo_facets(1, 9, 0, t);
