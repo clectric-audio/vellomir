@@ -28,10 +28,12 @@ display, its pads' parameters) need more in fm1-base's `.rfm1` first.
 
 ## Making a release
 
-A release has two files to play: `vellomir-1.1.0.rfm1` for RemoteFM1 and `vellomir-1.1.0.fwsc` for an FM-1 itself. Both
-are there a second time without the version in their names, for the site's two download buttons. Beside them are
-`LICENSES.txt`, which has to go with the `.fwsc` ([LICENSING.md](../LICENSING.md)), and `firmware.json`, which tells the
-services that list firmwares what the `.fwsc` is and has (fm1-base, `docs/FIRMWARE-JSON.md`).
+A release has two files to play: `vellomir-1.1.0.rfm1` for RemoteFM1 and `vellomir-1.1.0.fwsc` for an FM-1 itself. They
+are the same instrument, built from the same code, and change in lockstep, so there is never one without the other
+([CLAUDE.md](../CLAUDE.md)). Both are there a second time without the version in their names, for the site's two
+download buttons. Beside them are `LICENSES.txt`, which has to go with the `.fwsc` ([LICENSING.md](../LICENSING.md)),
+and `firmware.json`, which tells the services that list firmwares what the `.fwsc` is and has (fm1-base,
+`docs/FIRMWARE-JSON.md`).
 
 1. Put everything right first, on a branch with a pull request into `main` that stays open for now. The files name their
    commit as their source, and RemoteFM1 reads the card's words and picture from that commit, so all of it is on the
