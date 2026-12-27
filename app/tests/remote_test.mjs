@@ -141,13 +141,21 @@ seen.forEach((v) => {
 });
 ok(lit > 500 && hue === 0, `a picture on the screen, in the one hue (${lit} lit, ${hue} of another)`);
 
-// what is left is kept by itself, half a second after the last touch, and a host keeps the flash's image
+// what is left is kept by itself, half a second after the last change, though keys are played all the time, and a host
+// keeps the flash's image
 a.press(OCT_UP);
 ok(a.key(9) === 74, "the octave up");
-a.run(1000);
+for (let i = 0; i < 8; i++) a.key(9);
 const b = start(a.flash());
 b.run(4000);
 ok(b.key(9) === 74, "kept, and there again in a second instance");
+const e = start();                                      // and after five seconds, when a knob never rests
+e.run(4000);
+e.press(OCT_UP);
+for (let i = 0; i < 28; i++) { e.turn(0, i % 2 ? -1 : 1); e.run(200); }
+const g = start(e.flash());
+g.run(4000);
+ok(g.key(9) === 74, "kept while a knob never rests, too");
 
 // PLACE goes round, click by click. RemoteFM1 can make 2 to 6 clicks of one notch of a mouse wheel, all at once: that
 // is one place on. But two clicks that an FM-1 finds after 30 ms, busy with a picture, are real ones, and both count.

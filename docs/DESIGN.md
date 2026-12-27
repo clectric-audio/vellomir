@@ -21,7 +21,8 @@ is good to listen to.
 5. **It never repeats, and it never leaves.** The loops have different lengths and rarely line up; the harmony keeps
    coming home.
 6. **One press brings it back.** HOME goes to the place as you saved it, or as it came. SAVE says: this is home now.
-7. **Nothing is lost.** What you leave is kept by itself and is there at the next start.
+7. **Nothing is lost.** What you leave is kept by itself, half a minute after the last change or as soon as the music
+   stops, and is there at the next start, even if the power just went. The music waits for PLAY.
 
 ## The screen
 
@@ -77,7 +78,8 @@ file names, commits or documents. (The thanks in CREDITS.md and on the site are 
 | 2 | `tests/keys_test.c`: with an FM-1's own scan of the keys, the top seven sound as hard as they are struck |
 | 3 | `tests/music_test.c`: the player's notes come back softer each time and go |
 | 5 | `tests/music_test.c`: no half minute is like another, every minute is like the whole |
-| 6, 7 | `app/tests/controls.txt` |
+| 6 | `app/tests/controls.txt` |
+| 7 | `tests/power_test.c`: somebody plays at random and the power goes, a thousand times, a third of them in the middle of a save. `app/tests/left.txt`: every setting is as it was left, home or not |
 | The sound | `tests/calm_test.py`: each place, left alone, is as loud and has the same colour as when its owner approved it, within 0.2 dB |
 | The screen | `tests/scene_test.py`: one hue, no flash, no writing, and every control's shape different from the others with the colour taken away |
 | Test versions | `tests/cal_test.py`: each word and number, read from the pixels, is what the app has; the picture and the music are the same with them and without; a release has none of them. `tools/words.py`: nor has either finished file |

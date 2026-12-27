@@ -34,7 +34,8 @@ radio() {                                           # a simulator with Bluetooth
 cal() {                                             # and one of a test version: only that has the calibration mode
     tools/test_version.sh $OUT/cal && "$PY" $BASE/tools/build.py $OUT/cal --host
 }
-part() {                                            # one of the app's parts on its own: tests/NAME_test.c
+part() {                                            # one of the app's parts on its own, or all of it (power):
+                                                    # tests/NAME_test.c
     cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include -I$BASE/lib \
         -I$BASE/bsp/chip -I$BASE/bsp/boards/fm1 -o "$OUT/$1_test" "tests/$1_test.c" -lm
     mkdir -p "$OUT/$1"
@@ -62,12 +63,14 @@ run host-cal cal &
 wait
 cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
 # (each writes to a folder of its own, so they run side by side)
-mkdir -p $OUT/controls
+mkdir -p $OUT/controls $OUT/left
 run sound part sound &
 run beat part beat &
 run keys part keys &
 run music part music &
+run power part power &
 run controls "$HOST" app/tests/controls.txt $OUT/controls &
+run left "$HOST" app/tests/left.txt $OUT/left &
 run words "$PY" tests/cal_test.py app/build/host/vellomir_host $OUT/cal/build/host/vellomir_host $OUT/words &
 run settings-file "$PY" app/tests/companion_test.py "$HOST" $OUT/settings &
 skipped=

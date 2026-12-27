@@ -18,8 +18,9 @@ _Static_assert(APP_BLOCK <= 2u * HN, "sound.c makes 2 * HN frames at most in one
 
 /* --------------------------------------------------------------- settings --- */
 /* Each environment has a home: how it starts, until SAVE makes it how it is now. HOME goes back there. What the player
- * leaves is kept by itself, home or not, and is there again at the next start. It is saved a while after the last
- * touch, at once when they stop the music, and after KEEP_BY_MS when the touches never end */
+ * leaves is kept by itself, home or not, and is there again at the next start, also when the power just went. It is
+ * saved KEEP_AFTER_MS after the last change (keys that change nothing do not put it off), as soon as the music stops,
+ * and after KEEP_BY_MS when the changes never end */
 #ifdef PLAT_RFM1                         /* (a host saves a project when it likes, and no flash wears) */
 enum { WITH_BLE = 0, KEEP_AFTER_MS = 500, KEEP_BY_MS = 5000 };
 #else
@@ -27,14 +28,22 @@ enum { WITH_BLE = FM1B_BLE, KEEP_AFTER_MS = 30000, KEEP_BY_MS = 120000 };
 #endif
 static int8_t home_v[ENVS][NSET];
 static uint32_t home_seed[ENVS];         /* the music's too: 0 its first */
-static uint8_t unsaved;                  /* something differs from the flash */
-static uint32_t t_unsaved, t_changed;    /* since when, and when it last changed */
-static void to_save(void)
+enum { BY_HAND, BY_PULSE, BYS };         /* the player changes something; PULSE repeats a key, and KEEP keeps that too */
+static uint8_t unsaved;                  /* what differs from the flash: a bit for each of the two */
+static uint32_t t_unsaved, t_changed[BYS];   /* since when, and when each last changed: neither puts off the other */
+static void to_save(uint32_t by)
 {
-    t_changed = plat_ms();
+    t_changed[by] = plat_ms();
     if (!unsaved)
-        t_unsaved = t_changed;
-    unsaved = 1;
+        t_unsaved = t_changed[by];
+    unsaved |= (uint8_t)(1u << by);
+}
+static int save_due(void)
+{
+    uint32_t ms = plat_ms(), due = unsaved && ms - t_unsaved >= KEEP_BY_MS;
+    for (uint32_t by = 0; by < BYS; by++)
+        due |= (unsaved >> by & 1u) && ms - t_changed[by] >= KEEP_AFTER_MS;
+    return (int)due;
 }
 
 static int8_t env_start(uint32_t env, uint32_t s)      /* what setting s starts from in this environment */
@@ -131,7 +140,6 @@ static volatile uint16_t mi_set[MI_SETS];    /* what programs and controllers as
                                               * setting, its value << 8. The interrupt puts, the main loop gets */
 static volatile uint32_t mi_put, mi_got;
 static volatile uint32_t mi_down[4], mi_kept[4];     /* the interrupt's: notes held; let go, but held by the pedal */
-static volatile uint32_t mi_notes;           /* the interrupt's: how many notes have come */
 static volatile uint32_t mi_rest;            /* the main loop's: how often they were all to be let go */
 static uint32_t mi_holds(uint32_t n) { return (mi_down[n >> 5] | mi_kept[n >> 5]) >> (n & 31u) & 1u; }
 
@@ -150,7 +158,8 @@ static struct {
     uint32_t t_on;                       /* the start */
     uint32_t t_near;                     /* when the player last did something */
     uint32_t volume;                     /* MASTER as last seen */
-    uint32_t midi_notes;                 /* mi_notes as last seen */
+    uint32_t kept_new[BYS];              /* mus_view's as last seen, */
+    uint8_t playing;                     /* and that too */
     uint32_t loops[LOOPS_MAX], kept;     /* their hits as last seen, for the keys' lights */
     uint32_t t_glim[NKEYS];              /* when a key began to glimmer, 0 while it doesn't */
 } ui;
@@ -274,7 +283,7 @@ static void change(uint32_t s, int32_t v)
     touched();
     if (v != set_get(s)) {
         *set_at(s) = (int8_t)v;
-        to_save();
+        to_save(BY_HAND);
         if (s == S_BLE)
             ble_switch(v);
         else if (s == S_ENV)                 /* (HOME went down in another place: it is not for this one) */
@@ -318,7 +327,7 @@ static void home(int first)
             set_v[e][s] = v;
         }
     if (moved)
-        to_save();
+        to_save(BY_HAND);
     touched();
     apply();
     mus_home();
@@ -378,11 +387,6 @@ static void ble_device_button(void)
     app_say(ev == BTDEV_CONNECTING ? btdev_word(ev) : "BLE", ev == BTDEV_CONNECTING ? btdev_name() : btdev_word(ev));
 }
 
-static void played(void)                 /* with KEEP on what is played comes round for good: it is saved too */
-{
-    if (set_get(S_KEEP) && mus_view.playing)
-        to_save();
-}
 static void key_up(uint32_t k)
 {
     uint32_t note = ui.note[k], i;
@@ -400,7 +404,6 @@ static void key_up(uint32_t k)
     if (mi_holds(note))                      /* it is held from MIDI too */
         return;
     mus_key((int32_t)note, 0.0f, 0);
-    played();
 }
 static void key_down(uint32_t k)
 {
@@ -417,7 +420,6 @@ static void key_down(uint32_t k)
     key_up(k);
     ui.note[k] = (uint8_t)note;
     mus_key(note, (float)v / 127.0f, 1);
-    played();
 }
 
 /* The layers, HOME, ARP and REC act when they are let go, if nothing was done with them meanwhile: held, they give the
@@ -437,7 +439,7 @@ static void button_down(uint32_t k)
         settle();
     } else if (k == B_SEQ) {
         mus_new(seed_now());
-        to_save();
+        to_save(BY_HAND);
         scn_show(SHOW_NEW, 1.0f);
         app_say("NEW", "");
     } else if (k == B_PLAY) {
@@ -445,8 +447,6 @@ static void button_down(uint32_t k)
         mus_play(on);
         scn_show(SHOW_PLAY, on ? 1.0f : 0.0f);
         app_say(on ? "PLAY" : "STOP", "");
-        if (!on && unsaved)
-            save();                          /* (it may be switched off next) */
     } else if (HOME_REC >> k & 1u && (ui.btn & HOME_REC) == HOME_REC) {      /* the two together, whichever was first */
         ui.used |= HOME_REC;
         ble_device_button();
@@ -582,6 +582,7 @@ static void input(void)
 {
     uint32_t keys, btn = plat_buttons(), k, v;
     int32_t e;
+    int stopped;
     for (k = 0; k < NB; k++)
         if ((btn & ~ui.btn) >> k & 1u) {
             ui.btn |= 1u << k;
@@ -620,10 +621,15 @@ static void input(void)
         v = mi_set[at % MI_SETS];
         change_to(v & 0xFFu, (int8_t)(v >> 8));
     }
-    if (ui.midi_notes != mi_notes) {
-        ui.midi_notes = mi_notes;
-        played();
-    }
+    v = mus_view.playing;                    /* (first: what was kept until it stopped is counted then) */
+    stopped = ui.playing && !v;              /* by hand or from MIDI */
+    ui.playing = (uint8_t)v;
+    for (k = 0; k < BYS; k++)                /* with KEEP on what is played comes round for good: it is saved too */
+        if (ui.kept_new[k] != mus_view.kept_new[k]) {
+            ui.kept_new[k] = mus_view.kept_new[k];
+            if (set_get(S_KEEP))
+                to_save(k);
+        }
     v = plat_master();
     if (plat_ms() - ui.t_on < 500u) {        /* (just switched on, its reading still moves to where it stands) */
         ui.volume = v;
@@ -634,9 +640,11 @@ static void input(void)
     }
     apply();
     lights();
-    if (unsaved && ((plat_ms() - ui.t_near >= KEEP_AFTER_MS && plat_ms() - t_changed >= KEEP_AFTER_MS) ||
-                    plat_ms() - t_unsaved >= KEEP_BY_MS) && save())
-        unsaved = 0;                         /* (it cannot be written: not again until something changes) */
+    if (unsaved && (stopped || save_due()) && save()) {      /* (stopped: it may be switched off next) */
+        t_changed[BY_HAND] = t_changed[BY_PULSE] = v = plat_ms();
+        t_unsaved = v - (KEEP_BY_MS - KEEP_AFTER_MS);        /* it could not be written: once more after KEEP_AFTER_MS,
+                                                              * whatever changes until then */
+    }
 }
 void app_input_only(void) { input(); }
 
@@ -655,7 +663,6 @@ static int on_panel(uint32_t n)              /* a key of the panel holds this no
 static void midi_note(uint32_t n, uint32_t v)
 {
     uint32_t w = n >> 5, bit = 1u << (n & 31u);
-    mi_notes++;
     if (on_panel(n)) {                       /* it is that key's until it is let go: a computer that sends back what it
                                               * gets would strike it twice, and cut it short */
         mi_down[w] &= ~bit;
@@ -947,7 +954,7 @@ void app_host_reboot(void)               /* the simulator starts again: what an 
     for (uint32_t i = 0; i < 4u; i++)
         mi_down[i] = mi_kept[i] = 0;
     unsaved = 0;
-    mi_put = mi_got = mi_notes = mi_rest = mi_pedal = mi_sends = mi_rested = 0;
+    mi_put = mi_got = mi_rest = mi_pedal = mi_sends = mi_rested = 0;
 }
 int app_expect(const char *what, int *got)
 {
@@ -973,7 +980,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "away"))          /* this environment is not as its home is */
         *got = away();
     else if (!strcmp(what, "unsaved"))
-        *got = unsaved;
+        *got = unsaved != 0;
     else if (!strcmp(what, "update"))        /* a computer begins an update: what the app answers */
         *got = app_update_begin();
     else if (!strcmp(what, "play_red"))      /* PLAY's red light, lit or glowing */

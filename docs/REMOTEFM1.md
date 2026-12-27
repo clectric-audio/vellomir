@@ -15,7 +15,7 @@ FM1VST `b76c291`, RemoteFM1FW `88e9a9e` and fm1-base `6701f09`, by reading their
 | Notes in | They play the keys, on any channel but 2 to 6 and 10. The music's own notes go out on those: a computer that sends back what it gets would play them twice. With MIDI NOTES off ([SETTINGS.md](SETTINGS.md)) every channel plays. "Keys from MIDI" in RemoteFM1 plays the panel's keys instead |
 | Clock and transport in | It follows them: Start, Stop, Continue, Song Position. From about 103 beats a minute it plays at half the speed, from about 206 at a quarter, under about 38.5 at twice. With MIDI CLOCK on it sends its own clock instead and follows no other |
 | MIDI out | Every part on a channel of its own ([SETTINGS.md](SETTINGS.md) turns it off; the README has the channels) |
-| Saved state | What is left is kept by itself: half a second after the last touch, and every five seconds while the touches go on. So a music program that saves its project has it |
+| Saved state | What is left is kept by itself: half a second after the last change, and every five seconds while the changes go on. So a music program that saves its project has it |
 | The knobs, buttons and keys from a music program | RemoteFM1's own 49 parameters, by the names printed on an FM-1 |
 | Settings | Each has a number and, all but BLUETOOTH, a MIDI controller ([SETTINGS.md](SETTINGS.md)) |
 | Names on the panel | Live ones on the website, on Android and on the Move: they change while a button is held. iOS and the plugin show the buttons' names, always the same ones, and the knobs' as printed on an FM-1. The ones in `RemoteFM1Metadata.json` are only for a file that RemoteFM1 builds itself |

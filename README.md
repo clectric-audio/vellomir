@@ -54,7 +54,10 @@ click keeps it down until you click it again (on the emulator's page and in Remo
 While you use the controls, the buttons that are on are lit, and the keys that fit the music glow. Left alone, the
 lights go down.
 
-What you leave is kept by itself: it is there again the next time.
+What you leave is kept by itself: half a minute after the last change (in RemoteFM1 about two seconds), or as soon as the
+music stops. The next time it is all there again, even if the power just went: the same place, every knob as you left it,
+and the notes that KEEP holds. As soon as you touch something, SAVE is lit again if you are away from home. The music
+waits for PLAY.
 
 **MIDI.** It follows a MIDI clock, start, stop and song position; above 103 beats a minute, at half the speed. What it
 plays goes out: the keys on channel 1, bass 2, pad 3, loops 4, voice 5, what comes round of yours 6, beat 10. Notes sent

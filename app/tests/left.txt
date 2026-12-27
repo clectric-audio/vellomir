@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 clectric.audio
+# vellomir in the host simulator, run by tests/run_tests.sh: half a minute after the last change the power goes, and
+# then everything is there as it was left, home or not. Settings by their numbers, as in controls.txt.
+# (tests/power_test.c does this a thousand times, at any moment)
+wait 3500
+expect away 0
+# environment 1 has another home than it came with, and is not there
+turn SELECT 5
+tap SAVE
+wait 50
+turn SELECT 3
+wait 50
+expect set.2 72
+expect away 1
+# environment 3 has nothing but another music
+turn PRESET 2
+wait 50
+expect away 0
+tap SEQ
+wait 50
+expect away 1
+# environment 2 is another one in every way: the knobs, the layers with their levels, SWING
+turn PRESET -1
+wait 50
+expect set.1 1
+expect away 0
+turn SELECT -4
+turn ALGO 2
+turn K1 3
+turn K2 -3
+turn K3 4
+turn K4 -5
+press FX
+wait 50
+turn K1 -1
+release FX
+press SEL
+wait 50
+turn K1 -2
+release SEL
+press ENV
+wait 50
+turn K1 -3
+release ENV
+press LFO
+wait 50
+turn K1 -4
+release LFO
+press EDIT
+wait 50
+turn K1 -5
+release EDIT
+press GLO
+wait 50
+turn K1 -6
+release GLO
+tap FX
+tap SEL
+tap ENV
+tap LFO
+tap EDIT
+tap GLO
+press ARP
+wait 50
+turn K1 7
+release ARP
+# and so is what they all share: the level of the keys, the root, the octave, SNAP and MIDI NOTES off, MIDI CLOCK on,
+# BLUETOOTH off, PULSE, KEEP
+press HOME
+wait 50
+turn K1 -8
+key 2 down
+wait 100
+key 2 up
+release HOME
+tap OCT-
+midi B0 76 00
+midi B0 19 00
+midi B0 1A 7F
+press REC
+wait 1700
+release REC
+tap ARP
+tap REC
+tap PLAY
+wait 1000
+tapkey 9
+wait 1000
+tapkey 12
+wait 29000
+expect unsaved 1
+wait 2000
+expect unsaved 0
+expect playing 1
+reboot
+wait 3500
+# the music waits for PLAY; all else is there
+expect playing 0
+expect unsaved 0
+expect kept 2
+expect set.1 1
+expect set.2 70
+expect set.3 44
+expect set.4 56
+expect set.5 49
+expect set.6 58
+expect set.7 15
+expect set.8 7
+expect set.9 0
+expect set.10 0
+expect set.11 0
+expect set.12 0
+expect set.13 0
+expect set.14 0
+expect set.15 68
+expect set.16 66
+expect set.17 64
+expect set.18 62
+expect set.19 60
+expect set.20 58
+expect set.21 44
+expect set.22 54
+expect set.23 -1
+expect set.24 1
+expect set.25 1
+expect set.26 0
+expect set.27 0
+expect set.28 1
+expect set.29 0
+# it can still become this environment's home
+expect away 1
+tap SAVE
+wait 50
+expect away 0
+turn K2 9
+tap SEQ
+wait 50
+expect away 1
+tap HOME
+wait 50
+expect set.5 49
+expect set.9 0
+expect away 0
+# environment 3 still has the other music, and HOME its own
+turn PRESET 1
+wait 50
+expect set.1 2
+expect away 1
+tap HOME
+wait 50
+expect away 0
+# environment 1 is where it was, and HOME goes where SAVE was pressed
+turn PRESET 1
+wait 50
+expect set.1 0
+expect set.2 72
+expect away 1
+tap HOME
+wait 50
+expect set.2 69
+expect away 0

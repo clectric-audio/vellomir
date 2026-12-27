@@ -961,11 +961,14 @@ static void mu_pulse(uint32_t step, float wait)      /* the keys held play again
 static void mu_key_up(uint32_t i)        /* the held key i is let go */
 {
     uint32_t note = mu.held[i].note, len = mu.held[i].age / (44100u / 16u);
+    len = len < 4u ? 4u : len > 64u ? 64u : len;
     mu_drop(P_KEYS, (int32_t)note);
     mu_let_go(0, P_KEYS, note);
     for (uint32_t k = 0; k < mu.nkept; k++)
-        if (mu.kept[k].note == note && mu.kept[k].last == mu.held[i].step)
-            mu.kept[k].len = (uint8_t)(len < 4u ? 4u : len > 64u ? 64u : len);
+        if (mu.kept[k].note == note && mu.kept[k].last == mu.held[i].step && mu.kept[k].len != len) {
+            mu.kept[k].len = (uint8_t)len;
+            mus_view.kept_new[0]++;
+        }
     for (mu.nheld--; i < mu.nheld; i++)
         mu.held[i] = mu.held[i + 1u];
 }
@@ -986,6 +989,7 @@ static void mu_key(int32_t note, float vel, int on, int panel)
     mu_sound(0, P_KEYS, (uint32_t)note, vel, set_get(S_PULSE) ? mu_pulse_len() : 0.0f, panel);
     if (mus_view.playing) {
         mu_keep(note, vel);
+        mus_view.kept_new[0]++;
     } else if (!mu.nheld) {                  /* stopped: the repeats begin with this key */
         mu.pulse_t = 0.0f;
         mu.pulse_step = 1;
@@ -1038,8 +1042,10 @@ static void mu_fire(uint32_t at, uint32_t i)
         break;
     default:                                 /* a key repeating */
         mu_let_go(at, P_KEYS, note);
-        if (mus_view.playing)
+        if (mus_view.playing) {
             mu_keep((int32_t)note, vel);
+            mus_view.kept_new[1]++;
+        }
         break;
     }
     mu_sound(at, part, note, vel, mu.q[i].len, part == P_KEYS && who);
@@ -1636,7 +1642,7 @@ static uint32_t mus_store(uint8_t *to, uint32_t room)
     uint32_t seq, n, k = 2;
     do {                                     /* (the interrupt may change them while they are copied: then again) */
         seq = mu.kept_seq;
-        n = set_get(S_KEEP) ? mu.nkept : 0u;
+        n = set_get(S_KEEP) && mu.home == mu_ask.home ? mu.nkept : 0u;       /* (HOME has just let them go) */
         MU_FENCE();
         memcpy(kept, mu.kept, sizeof kept);
         MU_FENCE();

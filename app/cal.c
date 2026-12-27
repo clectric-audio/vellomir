@@ -252,7 +252,7 @@ static int cal_button(uint32_t k)        /* a button has gone down: 1 when it is
     if (cal.moved) {                         /* back, as if it had not. Only that: whatever was used since then stays */
         cal.moved = 0;
         *set_at(S_OCTAVE) = (int8_t)cal.octave;
-        to_save();
+        to_save(BY_HAND);
         if (sc_use.what == S_OCTAVE)
             sc_use.what = cal.what, sc_use.v = cal.v, sc_use.up = 0;
     }

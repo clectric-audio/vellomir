@@ -89,6 +89,7 @@ typedef struct {
     volatile uint32_t kept_hits;         /* a note of the player's came round again */
     volatile uint8_t kept_note, kept;    /* which; how many it holds */
     volatile float kept_vel;
+    volatile uint32_t kept_new[2];       /* how often they changed: a key was struck or let go; PULSE struck it again */
 } mus_view_t;
 static mus_view_t mus_view;
 
