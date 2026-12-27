@@ -30,8 +30,8 @@ The two projects have it under MPL-2.0 from its authors, and that is how it is u
 
 The browser emulator's page, which is not part of the firmware, uses the Barlow fonts under SIL OFL 1.1
 (`fm1-base/web/fonts/OFL.txt`). The build puts that licence beside it, but no other: a site that shows the emulator has
-to add those of vellomir, fm1-base, Emscripten and musl, and a link to the source. The app draws no text, so it uses
-none of fm1-base's fonts.
+to add those of vellomir, fm1-base, Emscripten and musl, and a link to the source. The app draws no text, and the
+letters that a test version has (`app/cal.c`) were drawn for it, so it uses none of fm1-base's fonts.
 
 ## What stays out
 

@@ -9,6 +9,9 @@
 #include "plat.h"
 
 #define APP_NAME "vellomir"              /* for a screen reader and the computer: never on the screen */
+#if defined TEST_VERSION && defined APP_VERSION
+#error "a test version has words on its screen (cal.c), so it can never have a release's number"
+#endif
 #ifndef PLAT_HOST
 /* an FM-1 gives every installer this one number, and a release's package has the same (tools/release.sh). The build's
  * own has the version in it: an installer that is told only its first three digits then calls a good install a failed

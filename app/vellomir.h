@@ -8,8 +8,9 @@
  *   keys.c      how hard a key has been struck: key_vel        main loop
  *   scene.c     the screen: scn_*                              main loop
  *   app.c       keys, knobs, buttons, lights, MIDI in, saving, a screen reader
+ *   cal.c       words and numbers on the screen, in a test version only: cal_*     main loop
  * The audio interrupt may cut into the main loop anywhere, never the other way round: what both use is one aligned
- * word, written by one side. No libm (include/fastmath.h), no malloc, no double, no text on the screen. */
+ * word, written by one side. No libm (include/fastmath.h), no malloc, no double, no text on the screen (but cal.c's). */
 #pragma once
 #include <stdint.h>
 #include "settings.h"
@@ -118,3 +119,12 @@ static void scn_splash(void);            /* the first screen at boot, before any
 static void scn_init(void);              /* after the boot: the logo is still up, it melts into the scene */
 static void scn_frame(void);             /* main loop, about 60 times a second (a host: 30) */
 static void scn_show(uint32_t what, float value);   /* a control was used: its shape, value 0..1, then it melts away */
+
+/* --------------------------------------------------- the calibration mode --- */
+/* words and numbers over the picture, in a test version only. In a release these do nothing, and cost nothing */
+static int cal_button(uint32_t k);       /* a button has gone down: 1 when it is for the mode, and does nothing else */
+static uint32_t cal_words(void);         /* a picture is about to be sent -> the rows of tiles that have other words now;
+                                          * bit 31: nothing but words is to be seen */
+static void cal_over(uint16_t *px, uint32_t x0, uint32_t y0, uint32_t w);   /* eight rows of pixels on their way to the
+                                          * screen, w wide, from x0, y0 on: the words over them */
+static void cal_off(void);               /* it starts without them */

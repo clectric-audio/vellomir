@@ -40,9 +40,10 @@ and `firmware.json`, which tells the services that list firmwares what the `.fws
    branch by then. The repository is public, and so is the site (`docs/`): the card links to it, and a screen reader
    gets its words from there (`docs/words`, `app/words.tsv`).
 2. On GitHub: Actions, "release", "Run workflow", with that branch and the new version, like 1.1.0. It builds the files
-   from the branch's newest commit and runs every test of them, then leaves a draft of the release with the files in it.
-   Only the project's own people see a draft. When a step fails, publish nothing: put it right and run it again. What
-   goes on the branch after that is not in the draft: when it would change the files, run it again too.
+   from the branch's newest commit and runs every test of them, looks into both for the letters that only a test version
+   has, then leaves a draft of the release with the files in it. Only the project's own people see a draft. When a step
+   fails, publish nothing: put it right and run it again. What goes on the branch after that is not in the draft: when
+   it would change the files, run it again too.
 3. Try the files as a stranger would. Download the `.rfm1` from the draft and drop it on
    [remotefm1.com](https://remotefm1.com). PLAY, the knobs, the keys, a layer's button held; then load the page again:
    the settings are still there. The same on a phone. Then the `.fwsc`, on an FM-1, with
@@ -62,6 +63,9 @@ A file that is public is never changed. RemoteFM1 does not take another file wit
 1.1.0 is put right in 1.1.1.
 
     tools/release.sh 1.1.0                      # the same on a computer, up to app/build/release/
+
+A test version ([DESIGN.md](DESIGN.md), Test versions) is no release. It goes straight to the owner, and never on
+GitHub, not even as a pre-release.
 
 ## Being listed
 

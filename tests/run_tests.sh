@@ -31,6 +31,9 @@ radio() {                                           # a simulator with Bluetooth
     sed 's/^\(ble[_a-z]* *= *\)false/\1true/' app/fm1.toml >$OUT/radio/fm1.toml
     "$PY" $BASE/tools/build.py $OUT/radio --host
 }
+cal() {                                             # and one of a test version: only that has the calibration mode
+    tools/test_version.sh $OUT/cal && "$PY" $BASE/tools/build.py $OUT/cal --host
+}
 part() {                                            # one of the app's parts on its own: tests/NAME_test.c
     cc -std=gnu99 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-function -Iapp -I$BASE/include -I$BASE/lib \
         -I$BASE/bsp/chip -I$BASE/bsp/boards/fm1 -o "$OUT/$1_test" "tests/$1_test.c" -lm
@@ -55,6 +58,7 @@ run pictures "$PY" tools/pictures.py --check
 run site "$PY" tools/site.py --check
 run host-build "$PY" $BASE/tools/build.py app --host &
 run host-radio radio &
+run host-cal cal &
 wait
 cc -O2 -Wall -Wextra -o $OUT/listen tests/listen.c -lm
 # (each writes to a folder of its own, so they run side by side)
@@ -64,6 +68,7 @@ run beat part beat &
 run keys part keys &
 run music part music &
 run controls "$HOST" app/tests/controls.txt $OUT/controls &
+run words "$PY" tests/cal_test.py app/build/host/vellomir_host $OUT/cal/build/host/vellomir_host $OUT/words &
 run settings-file "$PY" app/tests/companion_test.py "$HOST" $OUT/settings &
 skipped=
 if command -v emcc >/dev/null && command -v node >/dev/null; then
@@ -73,19 +78,23 @@ if command -v emcc >/dev/null && command -v node >/dev/null; then
         rm -f app/build/rfm1/*.rfm1                 # (its name has the commit in it)
         run rfm1-build "$PY" $BASE/tools/build.py app --rfm1
         run rfm1 node $BASE/tests/rfm1_test.mjs app/build/rfm1/*.rfm1
+        run rfm1-words "$PY" tools/words.py app/build/rfm1/*.rfm1
         run remote node app/tests/remote_test.mjs app/build/rfm1/*.rfm1
     ) &
 else
-    skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"
+    skipped=" (the browser emulator, the .rfm1 and a test version's files SKIPPED: no emcc or no node)"
 fi
 wait
 if [ -n "$JIELI_TOOLCHAIN" ] || [ -d $BASE/.toolchain/jieli ]; then
     run fm1-build "$PY" $BASE/tools/build.py app
     run fm1-install installs app/build/vellomir.fwsc
+    run fm1-words "$PY" tools/words.py app/build/vellomir.fwsc
 else
-    skipped="$skipped (the package for an FM-1 SKIPPED: no JieLi compiler)"
+    skipped="$skipped (the package for an FM-1 and a test version's files SKIPPED: no JieLi compiler)"
 fi
+[ -n "$skipped" ] || run test-version tools/test_version.sh &       # (both files, and the words are found in them)
 run screen "$PY" tests/scene_test.py "$HOST" $OUT/screen
 run calm "$PY" tests/calm_test.py app/build/host/vellomir_host $OUT/listen $OUT/calm
+wait
 if [ -f $OUT/failed ]; then echo "FAILED$skipped"; exit 1; fi
 echo "all passed$skipped"
