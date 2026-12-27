@@ -37,8 +37,9 @@ _Static_assert(sizeof TEST_VERSION <= 8, "the list's title has room for seven le
 
 static struct {
     uint32_t step;                       /* 0 off, 1 the strip, from 2 on the list's pages */
-    int32_t octave;                      /* as it was before OCT- or OCT+ went down, */
-    uint32_t what;                       /* and what had been used last by then (sc_use) */
+    uint32_t moved;                      /* which of OCT- and OCT+ went down before HOME, and moved the octave */
+    int32_t octave;                      /* as it was before that, */
+    uint32_t what;                       /* and what was used last, but for that (sc_use) */
     float v;
     uint32_t size;                       /* a letter's pixel is so many of the screen's wide and high */
     char line[2u + CAL_LINES][CAL_LONG]; /* the strip, or the list's title; the list; and one that nobody sees. \1 to
@@ -239,13 +240,21 @@ static int cal_button(uint32_t k)        /* a button has gone down: 1 when it is
     const uint32_t oct = ui.btn & (1u << B_OCTDN | 1u << B_OCTUP);
     if (!oct || (k != B_HOME && k != B_OCTDN && k != B_OCTUP))
         return 0;
-    if (oct == 1u << k)
-        cal.octave = set_get(S_OCTAVE), cal.what = sc_use.what, cal.v = sc_use.v;
-    if (!(ui.btn >> B_HOME & 1u))
+    cal.moved &= oct & ~(1u << k);           /* (those that are still down) */
+    if (!cal.moved)
+        cal.octave = set_get(S_OCTAVE);
+    if (!cal.moved || sc_use.what != S_OCTAVE)
+        cal.what = sc_use.what, cal.v = sc_use.v;
+    if (!(ui.btn >> B_HOME & 1u)) {
+        cal.moved |= 1u << k;
         return 0;
-    if (k == B_HOME) {                       /* (the octave went first, and has moved: as if it had not) */
-        change(S_OCTAVE, cal.octave);
-        sc_use.what = cal.what, sc_use.v = cal.v, sc_use.up = 0;
+    }
+    if (cal.moved) {                         /* back, as if it had not. Only that: whatever was used since then stays */
+        cal.moved = 0;
+        *set_at(S_OCTAVE) = (int8_t)cal.octave;
+        to_save();
+        if (sc_use.what == S_OCTAVE)
+            sc_use.what = cal.what, sc_use.v = cal.v, sc_use.up = 0;
     }
     if (k == B_OCTUP || (k == B_HOME && oct >> B_OCTUP & 1u))
         cal.step++;                          /* (cal_words knows where the list ends) */

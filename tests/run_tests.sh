@@ -82,7 +82,7 @@ if command -v emcc >/dev/null && command -v node >/dev/null; then
         run remote node app/tests/remote_test.mjs app/build/rfm1/*.rfm1
     ) &
 else
-    skipped=" (the browser emulator and the .rfm1 SKIPPED: no emcc or no node)"
+    skipped=" (the browser emulator, the .rfm1 and a test version's files SKIPPED: no emcc or no node)"
 fi
 wait
 if [ -n "$JIELI_TOOLCHAIN" ] || [ -d $BASE/.toolchain/jieli ]; then
@@ -90,7 +90,7 @@ if [ -n "$JIELI_TOOLCHAIN" ] || [ -d $BASE/.toolchain/jieli ]; then
     run fm1-install installs app/build/vellomir.fwsc
     run fm1-words "$PY" tools/words.py app/build/vellomir.fwsc
 else
-    skipped="$skipped (the package for an FM-1 SKIPPED: no JieLi compiler)"
+    skipped="$skipped (the package for an FM-1 and a test version's files SKIPPED: no JieLi compiler)"
 fi
 [ -n "$skipped" ] || run test-version tools/test_version.sh &       # (both files, and the words are found in them)
 run screen "$PY" tests/scene_test.py "$HOST" $OUT/screen

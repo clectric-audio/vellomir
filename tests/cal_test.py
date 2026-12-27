@@ -6,9 +6,11 @@
 (the second one where it was built: which version it is stands in the app.h two folders up)
 
   off          a test version is like the other one, picture for picture and sample for sample
-  on           the picture beside the words is the same, and so is the music, also when it is switched on or off
-  the strip    every setting in every place, whatever sets it, and every button: its name as docs/SETTINGS.md has it,
-               the number that the app has, and the one it starts from; read from the pixels, letter by letter
+  on           the picture beside the words is the same, and so is the music, also when it is switched on or off (its
+               buttons are a touch, though, like all others: what had been left alone comes near again)
+  the strip    every setting (but BLUETOOTH, here and in the list: it is not built in) in every place, whatever sets it,
+               and every button: its name as docs/SETTINGS.md has it, the number that the app has, and the one it starts
+               from; read from the pixels, letter by letter
   the list     all that is not as it starts, and nothing else: a line more at a time, up to all there is, on as many
                pages as it takes; and the version
   the buttons  HOME with OCT+ or OCT-, whichever goes down first: the octave, the place and what the strip says stay
@@ -221,7 +223,8 @@ def the_same():
                 "tap PLAY", *in_use(), "turn K4 1", *last, times[1], "picture", "turn K4 1", "wait 9000", "picture"]
     jobs = {name: POOL.submit(run, host, name, script(first, last)) for name, host, first, last in (
         ("plain", HOST, [], []), ("off", TEST, [], []), ("strip", TEST, ON, BACK), ("list", TEST, ON * 2, BACK * 2),
-        ("strip-off", TEST, ON + BACK, []), ("list-off", TEST, ON * 2 + BACK * 2, []))}
+        ("strip-off", TEST, ON + BACK, []), ("list-off", TEST, ON * 2 + BACK * 2, []),
+        ("oct-first", TEST, ["press OCT+", "tap HOME", "release OCT+"], BACK))}
     pictures, sound = ({name: job.result()[i] for name, job in jobs.items()} for i in (0, 1))
     off = pictures["off"]
     check(off == pictures["plain"] and sound["off"] == sound["plain"], "off: a test version is like the other one "
@@ -230,6 +233,8 @@ def the_same():
     check(all(a[:TILE] == b[:TILE] and alike(a, b) for a, b in above), "the strip: the picture above it is the same")
     check(all(strip(p)[3] for p in pictures["strip"][:-2]) and all(listed(p)[1] for p in pictures["list"][:-2]),
           "the strip and the list always say something")
+    check(all(map(alike, pictures["oct-first"], pictures["strip"])) and sound["oct-first"] == sound["strip"],
+          "OCT+ a moment before HOME: the same picture and the same music")
     for name, n in (("strip", 2), ("list", 2), ("strip-off", len(off)), ("list-off", len(off))):
         same = all(map(alike, pictures[name][-n:], off[-n:])) and pictures[name][-1] == off[-1]
         what = f"the {name.replace('-', ' and ')}{' again' * (n > 2)}"
@@ -276,7 +281,14 @@ def panel():
                       (["tap SAVE"], "SAVED"), (["tap HOME"], "HOME"),
                       (["turn K4 1", "flash_fail 1", "tap SAVE", "flash_fail 0"], "SAVE FAILED"),
                       (["master 4096"], "LEVEL 100"), (["master 2000"], "LEVEL 49"), (["master 0"], "LEVEL 0"),
-                      (["press FX"], r"BEAT ON \(ON\)"), (["release FX"], r"BEAT OFF \(ON\)")):
+                      (["press FX"], r"BEAT ON \(ON\)"), (["release FX"], r"BEAT OFF \(ON\)"),
+                      # OCT- down first, and the strip off and on again. What is used last comes before that, after it,
+                      # after HOME too, and between OCT- and OCT+ (then it is the list, and back)
+                      (["master 3500", "press OCT-", "tap HOME", "release OCT-", *ON], "LEVEL 85"),
+                      (["press OCT-", "master 2000", "tap HOME", "release OCT-", *ON], "LEVEL 49"),
+                      (["press OCT-", "tap HOME", "turn K4 1", "tap HOME", "release OCT-", *ON], r"WEAR \d+ \(\d+\)"),
+                      (["press OCT-", "turn K2 1", "press OCT+", "tap HOME", "release OCT+", "release OCT-", *BACK],
+                       r"TONE \d+ \(\d+\)")):
         script += [*use, *LOOK]
         want.append(what)
     pictures, _ = run(TEST, "panel", script)
@@ -328,7 +340,8 @@ def in_order():
     for seed in itertools.count():
         order = random.Random(seed).sample(every, len(every))
         lists = [{one: value[one] for one in order[:n]} for n in range(len(order) + 1)]
-        if len(set().union(*(edges(in_columns(some)) for some in lists))) == 7:
+        if {8, 9, ("early", 0), ("early", 1), ("full", 0), ("full", 1), ("full", 3)} <= \
+                set().union(*(edges(in_columns(some)) for some in lists)):
             return lists
 
 
@@ -380,18 +393,26 @@ def the_buttons():
             ("OCT- HOME -OCT- -HOME", "off"), ("OCT- HOME -HOME -OCT-", "off"), ("OCT+ HOME -OCT+ -HOME", said),
             ("HOME OCT+ OCT- -OCT+ -OCT- -HOME", said), ("OCT+ OCT- HOME -HOME -OCT- -OCT+", "list"),
             ("HOME OCT+ -HOME HOME -HOME -OCT+", "list"), ("HOME OCT- -OCT- OCT- -OCT- OCT- -OCT- -HOME", "off"),
-            ("OCT- OCT+ HOME -HOME -OCT- -OCT+", said), ("HOME 2500 OCT- -OCT- 2500 -HOME", "off"))
+            ("OCT- OCT+ HOME -HOME -OCT- -OCT+", said), ("OCT+ HOME -HOME OCT- -OCT+ HOME -HOME -OCT-", said),
+            ("HOME 2500 OCT- -OCT- 2500 -HOME", "off"))
     for way, _ in ways:
         for one in way.split():
             script.append(f"wait {one}" if one.isdigit() else f"release {one[1:]}" if one[0] == "-" else f"press {one}")
         script += [f"expect set.{NUMBER['S_OCTAVE']} 1", "expect away 1", *LOOK]
-    script += [*ON, "tap HOME", *LOOK, "expect away 0", "tap OCT-", *LOOK, f"expect set.{NUMBER['S_OCTAVE']} 0", *LOOK,
-               "reboot", "wait 4500", "picture"]
-    want = [what for _, what in ways] + ["HOME", *[line("S_OCTAVE", 0, 0)] * 2, "off"]
+    octave = f"expect set.{NUMBER['S_OCTAVE']} "
+    script += [*ON, "tap HOME", *LOOK, "expect away 0", "tap OCT-", *LOOK, octave + "0"]
+    # while OCT+ stays down each HOME is a step on, and OCT- does what it always does, whichever of the two went first
+    for down, was in ((["press OCT+", "tap HOME"], 0), (["press HOME", "press OCT+", "release HOME"], -1)):
+        script += [*down, octave + f"{was}", "tap OCT-", octave + f"{was - 1}",
+                   "tap HOME", octave + f"{was - 1}", *LOOK, "release OCT+"]
+    # the octave that is put back is the one that is kept; and a button that was down before the start moved nothing
+    script += ["press OCT+", "wait 40000", octave + "-1", "tap HOME", octave + "-2", "wait 40000",
+               "reboot", "wait 4500", octave + "-2", "picture", "tap HOME", octave + "-2", "release OCT+"]
+    want = [what for _, what in ways] + ["HOME", line("S_OCTAVE", 0, 0), "list", "list", "off"]
     pictures, _ = run(TEST, "buttons", script)
     seen = []
     for p in pictures:
-        what = "off"
+        what = "off" if scene_test.row_of_signs(image(p)) < 3 else "writing that cannot be read"
         for look in (lambda p: strip(p)[3], lambda p: listed(p) and "list"):
             try:
                 what = look(p)

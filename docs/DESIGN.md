@@ -46,8 +46,11 @@ once, whichever goes first: HOME alone sets the place back, as it always does. S
    One photo says it all. When it is longer than the screen, each page says which one it is, as in `PAGE 1 OF 2`, and
    HOME together with OCT+ goes on to the next.
 
-The picture beside the words and the music stay as they are without them. What only the code knows is not shown, until
-it is needed.
+The picture beside the words and the music stay as they are without them. But the two buttons are a touch like any
+other: what was left alone is a little louder and lighter again, for half a minute. The words stay up, so wait until
+that has passed to see and hear how it is when it is left alone.
+
+What only the code knows is not shown, until it is needed.
 
     tools/test_version.sh                       # app/build/test/vellomir-test-COMMIT.rfm1 and .fwsc
 
