@@ -24,7 +24,7 @@ typedef struct {
     int8_t lo, hi, def;                  /* def: where it starts, unless ENV_DEF says another */
     uint8_t cc;                          /* its MIDI controller, 0 none: 0..127 over lo..hi */
     uint8_t own;                         /* 1: each environment keeps its own, as the player left it there */
-    const char *name;                    /* for a screen reader and a computer: never on the screen */
+    const char *name;                    /* for a screen reader and a computer: on the screen in a test version only */
 } setting_t;
 
 /* (the comments on the right are docs/SETTINGS.md's words: tools/settings_doc.py) */

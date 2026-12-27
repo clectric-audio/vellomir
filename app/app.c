@@ -6,7 +6,7 @@
  * the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope.
  *
  * The rule for all of it (docs/DESIGN.md): what the player does is heard at once and stays as they set it; left alone,
- * nothing here calls for attention. Never a word, a letter or a number on the screen. */
+ * nothing here calls for attention. Never a word, a letter or a number on the screen (cal.c: but in a test version). */
 #include "fastmath.h"
 #include "vellomir.h"
 #include "beat.c"
@@ -195,9 +195,8 @@ void app_say(const char *a, const char *b)
     ann_say(t, 0, ANN_NOW);
 }
 
-static void set_text(uint32_t s, char *t)    /* a setting's value in words */
+static void value_text(uint32_t s, int32_t v, char *t)       /* value v of setting s in words */
 {
-    int32_t v = set_get(s);
     t[0] = 0;
     if (s == S_ROOT)
         text_cat(t, NOTE_NAME[v]);
@@ -206,6 +205,7 @@ static void set_text(uint32_t s, char *t)    /* a setting's value in words */
     else
         int_text(s == S_ENV ? v + 1 : v, t);
 }
+static void set_text(uint32_t s, char *t) { value_text(s, set_get(s), t); }      /* the one it has */
 
 /* a screen reader that has just started listening (or asks) hears where things stand */
 static void speak(void)
@@ -428,7 +428,9 @@ static void button_down(uint32_t k)
     touched();
     ui.used &= ~(1u << k);
     ui.t_down[k] = plat_ms();
-    if (k <= B_GLO) {
+    if (cal_button(k)) {                     /* (HOME with OCT- or OCT+, in a test version) */
+        ui.used |= 1u << B_HOME;
+    } else if (k <= B_GLO) {
         scn_show(S_BEAT + k, (float)set_get(S_BEAT + k));
     } else if (k == B_SAVE) {
         settle();
@@ -802,6 +804,7 @@ void app_ui_init(void)
     touch_on(1);                             /* velocity and pressure: the keys' readings on */
     ui.btn = ui.used = plat_buttons();       /* (one that is down already is not a press) */
     ui.t_on = plat_ms();
+    cal_off();
     scn_init();
 }
 
@@ -922,6 +925,8 @@ static const char *const PANEL[8 + NB] = {"TEMPO", "DRIFT", "PLACE", "NOTES", "T
     return which >= 0 && which < 8 + NB ? PANEL[which] : 0;
 }
 #endif
+
+#include "cal.c"                         /* (it looks at all of the above) */
 
 /* ----------------------------------------------------------------- tests --- */
 #ifdef PLAT_HOST

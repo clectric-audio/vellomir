@@ -231,8 +231,10 @@ static void sc_send_tiles(uint32_t ty, uint32_t x0, uint32_t x1)
             p0 = p1;
             p1 = p2;
         }
-        if ((r & 7u) == 7u)
+        if ((r & 7u) == 7u) {
+            cal_over(sc_out.px, x0 * 16u, ty * 16u + (r & 8u), (x1 - x0) * 16u);
             lcd_blit(x0 * 16u, ty * 16u + (r & 8u), (x1 - x0) * 16u, 8, sc_out.px);
+        }
     }
 }
 
@@ -297,6 +299,8 @@ static void sc_cloud(void)
  * all go again every nine seconds, whatever may have happened to the screen */
 static void sc_send(void)
 {
+    const uint32_t again = cal_words();      /* (a test version's: the rows of tiles that have other words now. Bit 31:
+                                              * the words cover the picture, so none of it goes but a tile's turn) */
     float bright = 0.0f;
     if (sc.wiped)
         sc_cloud();
@@ -320,6 +324,7 @@ static void sc_send(void)
                 }
                 if (go)
                     sc_sent[i] = s, sc_hz_sent[i] = h;
+                go = (go && (!turn || !(again >> 31))) || (again >> ty & 1u);
             }
             if (go && !n++)
                 from = tx;

@@ -44,6 +44,7 @@ for t in "ota $FWSC fm1-base/web/m-bootloader/fm1-uboot-2.4.fwsc" "ldr $B/tests/
     set -- $t                                                       # (tests/run_tests.sh, with this very file)
     $B/tests/$1_test "$2" "$3" >$B/install.log || { cat $B/install.log; echo "an FM-1 does not take it"; exit 1; }
 done
+"$PY" tools/words.py "$RFM1" "$FWSC"                                # (only a test version has words on its screen)
 cp $B/firmware.json $NEW/
 {
     echo "vellomir $V, the file for an FM-1 (vellomir-$V.fwsc): the licences and the notices of what is in it."

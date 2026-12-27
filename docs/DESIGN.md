@@ -25,11 +25,38 @@ is good to listen to.
 
 ## The screen
 
-- No words, letters or numbers. Feedback is shape and movement, and never colour alone.
+- No words, letters or numbers, except in a test version (below). Feedback is shape and movement, and never colour
+  alone.
 - Orange on black, in one hue: the logo's.
 - Each place has its own picture of the music: every loop has a part in it, which lights up when its note sounds.
 - A control shows a shape of its own while it is used, then the picture comes back. PLACE, NEW and HOME change the
   picture itself.
+
+## Test versions
+
+Whoever says how something should sound or look, and whoever writes the code, need the same numbers to talk about. So a
+test version has a calibration mode (`app/cal.c`): words and numbers on the screen. It starts without them, and is then
+like the real one. HOME together with OCT+ goes a step on, HOME together with OCT- a step back. Both have to be down at
+once, whichever goes first: HOME alone sets the place back, as it always does. SAVE before that keeps what was tuned.
+
+1. **The strip,** at the bottom of the screen: what was used last, its number, and in brackets the number it starts from
+   in this place, as in `WEAR 41 (35)`. The names are those in [SETTINGS.md](SETTINGS.md), and the numbers cover all
+   there is. NEW has a number too: the music it gave can be had again by it.
+2. **The list:** every setting that is not as it starts, and NEW's number, in every place, and which version this is.
+   One photo says it all. When it is longer than the screen, each page says which one it is, as in `PAGE 1 OF 2`, and
+   HOME together with OCT+ goes on to the next.
+
+The picture beside the words and the music stay as they are without them. What only the code knows is not shown, until
+it is needed.
+
+    tools/test_version.sh                       # app/build/test/vellomir-test-COMMIT.rfm1 and .fwsc
+
+The commit in the name and in the list's title is what the version was built from. One for the owner is built from a
+commit, with nothing changed after it: a `+` at the end stands for changes that nobody could find again.
+
+No release has any of this. The build leaves it out, letters and all, unless it is asked for a test version, and a test
+version cannot have a release's number. `tools/release.sh` looks for the letters in both finished files, and stops when
+it finds one. A test version goes straight to the owner, and never on GitHub, not even as a pre-release.
 
 ## What is never written down
 
@@ -50,3 +77,4 @@ file names, commits or documents. (The thanks in CREDITS.md and on the site are 
 | 6, 7 | `app/tests/controls.txt` |
 | The sound | `tests/calm_test.py`: each place, left alone, is as loud and has the same colour as when its owner approved it, within 0.2 dB |
 | The screen | `tests/scene_test.py`: one hue, no flash, no writing, and every control's shape different from the others with the colour taken away |
+| Test versions | `tests/cal_test.py`: each word and number, read from the pixels, is what the app has; the picture and the music are the same with them and without; a release has none of them. `tools/words.py`: nor has either finished file |

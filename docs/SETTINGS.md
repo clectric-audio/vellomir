@@ -2,8 +2,9 @@
 
 Every setting vellomir has. Made from `app/settings.h` by `tools/settings_doc.py`: change it there.
 
-A setting's number and its MIDI controller never change. New ones go at the end, 80 at most. None of these names
-is ever on the FM-1's screen: RemoteFM1 prints the short ones round it, and a screen reader says them.
+A setting's number and its MIDI controller never change. New ones go at the end, 80 at most. RemoteFM1 prints the
+short names round the screen, and a screen reader says them. On the screen itself they are only in a test version
+([DESIGN.md](DESIGN.md)).
 
 A controller's 0 to 127 covers the setting's whole range, on any MIDI channel. Program changes 0 to 2 choose the place.
 

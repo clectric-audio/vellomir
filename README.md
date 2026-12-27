@@ -93,6 +93,11 @@ line gets them: about 30 MB to download, 170 MB on the disk. Once they are there
     fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
     python3 fm1-base/tools/build.py app         # the package: app/build/vellomir.fwsc
 
+Both files as a test version, whose screen can show words and numbers while something is being tuned. No release has
+that ([docs/DESIGN.md](docs/DESIGN.md), Test versions):
+
+    tools/test_version.sh                       # app/build/test/
+
 For a package that you built yourself, RemoteFM1's installer ends with "installed, but the device reports FM-1_565". It
 is installed. Bluetooth is not in it, for now: [LICENSING.md](LICENSING.md) says why.
 
@@ -105,10 +110,11 @@ is installed. Bluetooth is not in it, for now: [LICENSING.md](LICENSING.md) says
 | `app/sound.c`, `app/beat.c` | The instruments, the drums, the room, the mix |
 | `app/music.c` | The clock and the composer |
 | `app/scene.c`, `app/logo.h` | The screen |
+| `app/cal.c` | Words and numbers on it, in a test version only |
 | `app/app.c`, `app/keys.c`, `app/app.h` | Knobs, buttons, keys, lights, MIDI in, saving |
 | `app/fm1.toml`, `app/words.tsv` | Build settings (the build makes `firmware.json` from them); how a screen reader says what the app tells it |
 | `app/tests/`, `tests/` | The tests |
-| `tools/` | The logo, the pictures, the settings' list, the site's pictures and film, a release's files |
+| `tools/` | The logo, the pictures, the settings' list, the site's pictures and film, the files of a test version and of a release |
 | `docs/index.html`, `docs/controls/`, `docs/site/`, `docs/words/` | The site, and a screen reader's words for every version |
 | `RemoteFM1Metadata.json`, `docs/REMOTEFM1.md` | How RemoteFM1 shows it |
 | `fm1-base/` | The platform, the simulator, the emulator and the build tools: a git submodule |
