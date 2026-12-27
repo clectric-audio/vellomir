@@ -309,13 +309,14 @@ def on_pages(changed):
 
 
 def edges(columns):
-    """where a list as long as this could go wrong: large letters just have room, or not any more; the last column is
-    just full; one ends early, for a heading that would stand alone (0: a left column, 1: a right one)"""
+    """where a list as long as this could go wrong: large letters just have room, or not any more; a column ends early,
+    for a heading that would stand alone (0: a left one, 1: a right one); the last one is just full (0: a left one, 1:
+    the first page's right one, 3: the second's)"""
     out = {n for n in (8, 9) if n == sum(map(len, columns))}
     for i, column in enumerate(columns):
         full, last = len(column) == 17 - i % 2, i == len(columns) - 1
         if full == last:
-            out.add(("full" if full else "early", i % 2))
+            out.add(("full", i if i % 2 else 0) if full else ("early", i % 2))
     return out
 
 
@@ -327,7 +328,7 @@ def in_order():
     for seed in itertools.count():
         order = random.Random(seed).sample(every, len(every))
         lists = [{one: value[one] for one in order[:n]} for n in range(len(order) + 1)]
-        if len(set().union(*(edges(in_columns(some)) for some in lists))) == 6:
+        if len(set().union(*(edges(in_columns(some)) for some in lists))) == 7:
             return lists
 
 
@@ -341,10 +342,10 @@ def the_list():
             script += go(e) if e not in (None, here) else []
             here = here if e is None else e
             script += ["tap SEQ"] if k == "NEW" else [send(k, some[e, k])]
-        pages = on_pages(some)                          # (from the first to the last, and back)
-        script += [*LOOK, *[*ON, *LOOK] * (len(pages) - 1), *[*BACK, *LOOK] * (len(pages) - 1)]
-        want += [(here, page, size_of(sum(pages, []))) for page in pages + pages[-2::-1]]
-    script += ["tap SAVE", "flash_dump out:flash", *ON * len(pages), *LOOK]      # (nothing after the last one)
+        pages = on_pages(some)                          # (from the first to the last, where it ends, and back)
+        script += [*LOOK, *[*ON, *LOOK] * len(pages), *[*BACK, *LOOK] * (len(pages) - 1)]
+        want += [(here, page, size_of(sum(pages, []))) for page in pages + pages[::-1]]
+    script += ["tap SAVE", "flash_dump out:flash", *ON * len(pages), *LOOK]
     want.append((here, pages[-1], 1))
     left = {(e, k): v for (e, k), v in some.items() if k == "NEW" or e == here}
     for e in {e for e, k in some} - {None, here}:       # (what was changed in the other places is put back)
@@ -409,6 +410,10 @@ def a_release():
              for name, host in (("release", HOST), ("test", TEST))}
     check(max(signs["release"]) < 3, "a release: no words with these buttons")
     check(signs["test"][0] < 3 <= min(signs["test"][1:]), "(which the same look finds in a test version)")
+    moved = f"expect set.{NUMBER['S_OCTAVE']} 1"
+    run(HOST, "release-buttons", ["wait 4500", send("S_WEAR", 41), "wait 60", "press HOME", "tap OCT+", moved,
+                                  "expect away 1", "release HOME", "wait 60", moved, "expect away 0"])
+    check(True, "a release: OCT+ moves the octave there, and HOME goes home, as ever")
     found = [subprocess.run([sys.executable, str(ROOT / "tools/words.py"), *args], stdout=subprocess.DEVNULL,
                             check=False).returncode for args in ([HOST], ["--test", TEST], [TEST], ["--test", HOST])]
     check(found == [0, 0, 1, 1], "a release: no letters in it; and in a test version they are found")
