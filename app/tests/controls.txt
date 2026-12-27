@@ -113,6 +113,51 @@ wait 50
 expect set.2 67
 expect set.5 0
 expect away 1
+# and every click of it changes the environment: after the last comes the first, and before the first the last
+turn PRESET 1
+wait 50
+expect set.1 1
+turn PRESET 1
+wait 50
+expect set.1 2
+turn PRESET 1
+wait 50
+expect set.1 0
+turn PRESET 1
+wait 50
+expect set.1 1
+turn PRESET -1
+wait 50
+expect set.1 0
+turn PRESET -1
+wait 50
+expect set.1 2
+turn PRESET -1
+wait 50
+expect set.1 1
+turn PRESET -1
+wait 50
+expect set.1 0
+# a fast turn too (4 ms a click); but several at once are a mouse wheel's in RemoteFM1: one notch, one environment
+turn PRESET 5 4
+wait 50
+expect set.1 2
+turn PRESET -7 4
+wait 50
+expect set.1 1
+spin PRESET 3
+wait 50
+expect set.1 2
+spin PRESET 2
+wait 50
+expect set.1 0
+spin PRESET -6
+wait 50
+expect set.1 2
+turn PRESET 1
+wait 50
+expect set.1 0
+expect set.2 67
 # HOME: back to how it starts, in one press
 tap HOME
 wait 50

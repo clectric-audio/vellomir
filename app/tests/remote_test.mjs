@@ -2,8 +2,8 @@
 // Copyright (C) 2026 clectric.audio
 // The host's side after fm1-base's tests/rfm1_test.mjs, Copyright (C) 2026 Charles Vestal
 // vellomir as an .rfm1, driven as RemoteFM1 drives it: notes in and out, clock and transport in, the panel's names and
-// nothing else of its look, what is left there again in a second instance, and one hue on the screen. And its card for
-// RemoteFM1's directory, and a screen reader's words for the site.
+// nothing else of its look, what is left there again in a second instance, PLACE all the way round, and one hue on the
+// screen. And its card for RemoteFM1's directory, and a screen reader's words for the site.
 //   node app/tests/remote_test.mjs FILE.rfm1
 import { existsSync, readFileSync } from "node:fs";
 
@@ -11,6 +11,7 @@ const mod = new WebAssembly.Module(readFileSync(process.argv[2]));
 let fails = 0;
 const ok = (c, what) => { console.log(`  ${c ? "ok  " : "FAIL"} ${what}`); if (!c) fails++; };
 const FX = 0, HOME = 6, PLAY = 10, OCT_UP = 13;          // plat.h's order of the buttons
+const PLACE = 2;                                        // and of the knobs
 
 function start(image) {
     let mem, now = 0, due = 0;
@@ -51,10 +52,12 @@ function start(image) {
         }
         return peak;
     };
+    const skip = (n) => { now += n; };
     const outs = () => { const r = []; while (x.rfm1_midi_out_take(out)) r.push(dv().getUint32(out, true)); return r; };
     const midi = (st, a = 0, b = 0) => x.rfm1_midi_in(((st >= 0xF8 ? 0xF : st >> 4) | st << 8 | a << 16 | b << 24) >>> 0);
     const hold = (b) => { dv().setUint32(panel + L(2), b < 0 ? 0 : 1 << u8()[panel + L(13) + b], true); run(60); };
     const press = (b) => { hold(b); hold(-1); };
+    const turn = (e, n) => dv().setInt32(panel + L(5) + 4 * u8()[panel + L(14) + e], n, true);
     const key = (k) => {                                // -> the note it sends
         outs();
         u8()[panel + L(7) + k] = 100;
@@ -70,7 +73,7 @@ function start(image) {
     const text = (p) => { let t = ""; for (; p && u8()[p]; p++) t += String.fromCharCode(u8()[p]); return t; };
     const names = (from, to) => Array.from({ length: to - from }, (_, i) => text(x.rfm1_label(from + i)));
     const fixed = Array.from({ length: 14 }, (_, i) => text(dv().getUint32(x.rfm1_get(6) + L(27) + 4 * i, true)));
-    return { x, run, midi, press, hold, key, flash, lcd, outs, names, fixed };
+    return { x, run, skip, midi, press, hold, turn, key, flash, lcd, outs, names, fixed };
 }
 
 const a = start();
@@ -145,6 +148,30 @@ a.run(1000);
 const b = start(a.flash());
 b.run(4000);
 ok(b.key(9) === 74, "kept, and there again in a second instance");
+
+// PLACE goes round, click by click. RemoteFM1 can make 2 to 6 clicks of one notch of a mouse wheel, all at once: that
+// is one place on. But two clicks that an FM-1 finds after 30 ms, busy with a picture, are real ones, and both count.
+// The picture tells which place it is, by where the lines in it are, 8 x 8 pixels at a time
+const look = () => {
+    const lines = new Array(900).fill(0);
+    b.run(3000);
+    const light = Array.from(b.lcd(), (v) => (v & 7) << 3 | v >> 13);
+    for (let i = 960; i < light.length; i++) {          // how much lighter than 4 pixels to the left, or above
+        const more = light[i] - Math.min(light[i - 4], light[i - 960]) - 2;
+        if (i % 240 >= 4 && more > 0) lines[(i / 1920 | 0) * 30 + (i % 240 >> 3)] += more;
+    }
+    const all = lines.reduce((sum, v) => sum + v);
+    return lines.map((v) => v / all);
+};
+const places = [look()];
+while (places.length < 3) { b.turn(PLACE, 1); places.push(look()); }
+const round = [[1], [-1], [-1], [-1], [-1], [3], [2], [-6], [2, 30], [-2, 30]].map(([clicks, busy = 0]) => {
+    b.turn(PLACE, clicks);
+    b.skip(busy);
+    const now = look(), apart = places.map((p) => p.reduce((sum, v, i) => sum + Math.abs(v - now[i]), 0));
+    return apart.indexOf(Math.min(...apart)) + 1;
+}).join(" ");
+ok(round === "1 3 2 1 3 1 2 1 3 1", `PLACE goes round: one place a click, and one a notch of a wheel (${round})`);
 const c = start();
 c.run(4000);
 ok(c.key(9) === 62, "a fresh one starts from the defaults");
