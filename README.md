@@ -32,7 +32,7 @@ Press PLAY. Then turn things, and leave them.
 | --- | --- | --- |
 | PLAY | PLAY | Starts and stops, softly |
 | MASTER | LEVEL | How loud it is |
-| PRESETS | PLACE | One of three places. Each keeps its own settings |
+| PRESETS | PLACE | One of three places. Every click takes you to the next, round and round. Each keeps its own settings |
 | SELECT | TEMPO | 40 to 100 beats a minute |
 | ALGORITHM | DRIFT | How far it strays by itself before it comes back |
 | KNOB1 | NOTES | How many notes there are |

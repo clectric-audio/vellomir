@@ -144,6 +144,7 @@ static struct {
     uint32_t used;                       /* the held buttons that have done something with a knob, a key or by being held:
                                           * letting go of them does nothing */
     uint32_t t_down[NB], t_turn[NE];     /* when each button went down, each knob was last turned */
+    uint32_t t_knobs;                    /* when the knobs were last looked at */
     uint8_t looking;                     /* Bluetooth MIDI devices: the scan's list is up (lib/btdev), */
     uint32_t t_look;                     /* last used then */
     uint32_t t_on;                       /* the start */
@@ -488,7 +489,7 @@ static uint32_t knob_button(void)
 static void knob(uint32_t k, int32_t e)
 {
     static const uint8_t SETTING[NE] = {S_TEMPO, S_DRIFT, S_ENV, S_NOTES, S_TONE, S_SPACE, S_WEAR};
-    uint32_t s = SETTING[k], b, t = plat_ms(), ms = (t - ui.t_turn[k]) / (uint32_t)(e < 0 ? -e : e);
+    uint32_t s = SETTING[k], b, t = plat_ms(), n = (uint32_t)(e < 0 ? -e : e), ms = (t - ui.t_turn[k]) / n;
     int32_t step = ms < 10u ? 5 : ms < 20u ? 4 : ms < 40u ? 3 : 2;     /* a faster turn (ms a step) goes further */
     ui.t_turn[k] = t;
     touched();
@@ -505,7 +506,13 @@ static void knob(uint32_t k, int32_t e)
         if (b <= B_GLO && !set_get(S_BEAT + b))
             change(S_BEAT + b, 1);
     }
-    change(s, set_get(s) + (s == S_ENV || s == S_TEMPO ? e : e * step));
+    if (s == S_ENV) {                        /* the places are a list, not an amount: after the last comes the first */
+        if (t - ui.t_knobs < 3u * n)         /* (faster than a hand: one notch of a mouse wheel in RemoteFM1, which */
+            e = e < 0 ? -1 : 1;              /* makes several clicks of it. It is one place) */
+        change(s, (set_get(s) + e % ENVS + ENVS) % ENVS);
+    } else {
+        change(s, set_get(s) + (s == S_TEMPO ? e : e * step));
+    }
 }
 
 /* ------------------------------------------------------------- the lights --- */
@@ -602,6 +609,7 @@ static void input(void)
     for (k = 0; k < NE; k++)
         if ((e = plat_enc((int)k)) != 0)
             knob(k, e);
+    ui.t_knobs = plat_ms();
     for (k = 0; k < NB; k++)                 /* last: what was done with a button in its last moment counts */
         if ((ui.btn & ~btn) >> k & 1u) {
             button_up(k);
